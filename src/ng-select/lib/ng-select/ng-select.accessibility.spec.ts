@@ -2,6 +2,7 @@ import { Component, viewChild } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { getNgSelectElement, tickAndDetectChanges, triggerKeyDownEvent } from '../../testing/helpers';
 import { KeyCode } from '../types/ng-select.types';
 import { NgSelectComponent } from './ng-select.component';
@@ -380,6 +381,123 @@ describe('NgSelectComponent', () => {
 				const focusOnClear = vi.spyOn(select, 'focusOnClear').mockReturnValue(undefined);
 				triggerKeyDownEvent(getNgSelectElement(fixture), KeyCode.Tab);
 				expect(focusOnClear).toHaveBeenCalled();
+			});
+		});
+
+		describe('focusable controls inside options (#2284)', () => {
+			it('should move keyboard focus into and across focusable controls inside the marked option via Tab and Shift+Tab', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
+							<button type="button" class="action-btn" (click)="$event.stopPropagation()">Action</button>
+						</ng-template>
+					</ng-select>
+					<button type="button" class="after-select">After</button>`,
+				);
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				const input = select.searchInput().nativeElement;
+				const firstOption = document.querySelector<HTMLElement>('.ng-dropdown-panel .ng-option');
+				const infoBtn = firstOption.querySelector<HTMLButtonElement>('.info-btn');
+				const actionBtn = firstOption.querySelector<HTMLButtonElement>('.action-btn');
+				const afterBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.after-select');
+
+				expect(document.activeElement).toBe(input);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(true);
+				expect(document.activeElement).toBe(infoBtn);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(true);
+				expect(document.activeElement).toBe(actionBtn);
+
+				await userEvent.tab({ shift: true });
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(true);
+				expect(document.activeElement).toBe(infoBtn);
+
+				await userEvent.tab({ shift: true });
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(true);
+				expect(document.activeElement).toBe(input);
+
+				// Tab through both controls and out of the dropdown to the next element after ng-select
+				await userEvent.tab();
+				await userEvent.tab();
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(false);
+				expect(document.activeElement).toBe(afterBtn);
+			});
+
+			it('should move marked option on ArrowDown/ArrowUp and close on Escape from a focused option control', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
+						</ng-template>
+					</ng-select>`,
+				);
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				const input = select.searchInput().nativeElement;
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(document.activeElement.classList.contains('info-btn')).toBe(true);
+
+				await userEvent.keyboard('{ArrowDown}');
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(true);
+				expect(select.itemsList.markedItem.label).toBe('London');
+				expect(document.activeElement).toBe(input);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				const secondInfoBtn = document.querySelectorAll<HTMLButtonElement>('.ng-dropdown-panel .info-btn')[1];
+				expect(document.activeElement).toBe(secondInfoBtn);
+
+				await userEvent.keyboard('{ArrowUp}');
+				await tickAndDetectChanges(fixture);
+				expect(select.itemsList.markedItem.label).toBe('New York');
+				expect(document.activeElement).toBe(input);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				await userEvent.keyboard('{Escape}');
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(false);
+				expect(document.activeElement).toBe(input);
+			});
+
+			it('should close the dropdown on Tab when option controls are disabled', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" disabled>Disabled Info</button>
+						</ng-template>
+					</ng-select>`,
+				);
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(false);
 			});
 		});
 	});

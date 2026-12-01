@@ -108,6 +108,7 @@
 <ng-template #dropdownTemplate>
 	<ng-dropdown-panel
 		class="ng-dropdown-panel"
+		(keydown)="handleDropdownKeyDown($event)"
 		[virtualScroll]="dropdownVirtualScroll()"
 		[bufferAmount]="bufferAmount()"
 		[position]="dropdownPosition()"

@@ -1,3 +1,4 @@
+import { InteractivityChecker } from '@angular/cdk/a11y';
 import { OverlayRef } from '@angular/cdk/overlay';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -400,6 +401,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	private readonly _cd = inject(ChangeDetectorRef);
 	private readonly _console = inject(ConsoleService);
 	private readonly _destroyRef = inject(DestroyRef);
+	private readonly _interactivityChecker = inject(InteractivityChecker);
 	private readonly autoFocus = inject(new HostAttributeToken('autofocus'), { optional: true });
 	/** Overlay hosting the dropdown panel while open. Bound into the panel so it can request repositioning. */
 	protected dropdownOverlayRef: OverlayRef | null = null;
@@ -1762,6 +1764,90 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	}
 
 	/**
+	 * Handles keyboard navigation when focus is on a focusable control inside an option (#2284).
+	 *
+	 * @param $event - The DOM keyboard event from the dropdown panel.
+	 */
+	protected handleDropdownKeyDown($event: KeyboardEvent) {
+		const target = $event.target as HTMLElement | null;
+		const optionEl = target?.closest?.<HTMLElement>('.ng-option, .ng-optgroup');
+		if (!optionEl) {
+			return;
+		}
+
+		switch ($event.key) {
+			case KeyCode.Tab: {
+				const tabbable = this._getTabbableElements(optionEl);
+				const currentIndex = tabbable.indexOf(target);
+				if (currentIndex === -1) {
+					return;
+				}
+				if ($event.shiftKey) {
+					$event.preventDefault();
+					if (currentIndex > 0) {
+						tabbable[currentIndex - 1].focus();
+					} else {
+						this.focus();
+					}
+				} else if (currentIndex < tabbable.length - 1) {
+					$event.preventDefault();
+					tabbable[currentIndex + 1].focus();
+				} else {
+					// Restore focus to the combobox input before Tab's default action so focus
+					// moves to the next control after <ng-select> rather than the end of <body>.
+					this.focus();
+					this.close();
+				}
+				break;
+			}
+			case KeyCode.Esc:
+				if (!this.isOpen() || this._manualOpen) {
+					return;
+				}
+				this.close();
+				this.focus();
+				$event.preventDefault();
+				break;
+			case KeyCode.ArrowDown:
+				if (target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+					return;
+				}
+				this.focus();
+				this._handleArrowDown($event);
+				break;
+			case KeyCode.ArrowUp:
+				if (target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+					return;
+				}
+				this.focus();
+				this._handleArrowUp($event);
+				break;
+		}
+	}
+
+	/**
+	 * Returns tabbable descendants inside a dropdown option container.
+	 */
+	private _getTabbableElements(container: HTMLElement): HTMLElement[] {
+		return Array.from(container.querySelectorAll<HTMLElement>('*')).filter(
+			(el) => this._interactivityChecker.isFocusable(el) && this._interactivityChecker.isTabbable(el),
+		);
+	}
+
+	/**
+	 * Returns tabbable controls inside the currently marked option, if any.
+	 */
+	private _getMarkedOptionTabbableElements(): HTMLElement[] {
+		const markedItem = this.itemsList.markedItem;
+		const overlayEl = this.dropdownOverlayRef?.overlayElement;
+		if (!markedItem?.htmlId || !overlayEl) {
+			return [];
+		}
+		const optionEl = overlayEl.querySelector<HTMLElement>(`[id="${markedItem.htmlId}"]`);
+		return optionEl ? this._getTabbableElements(optionEl) : [];
+	}
+
+	/**
 	 * Handles Tab selection, clear-control focus, and close behavior.
 	 *
 	 * @param $event - The DOM event to process.
@@ -1789,6 +1875,14 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 				this.close();
 			}
 		} else {
+			if (!$event.shiftKey) {
+				const tabbable = this._getMarkedOptionTabbableElements();
+				if (tabbable.length > 0) {
+					tabbable[0].focus();
+					$event.preventDefault();
+					return;
+				}
+			}
 			this.close();
 		}
 	}
