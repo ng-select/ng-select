@@ -228,6 +228,8 @@ export class NgSelectGroupingTestComponent {
 	readonly select = viewChild(NgSelectComponent);
 	selectedAccountName = 'Adam';
 	selectedAccount = null;
+	selectedProjects: any[] = [];
+	projects: any[] = [];
 	accounts = [
 		{
 			name: 'Adam',
