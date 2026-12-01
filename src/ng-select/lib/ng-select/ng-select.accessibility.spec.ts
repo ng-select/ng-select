@@ -499,6 +499,97 @@ describe('NgSelectComponent', () => {
 				await tickAndDetectChanges(fixture);
 				expect(select.isOpen()).toBe(false);
 			});
+
+			it('should preserve focus state while moving between input and option controls and blur once when leaving', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" (focus)="onFocus($event)" (blur)="onBlur($event)" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
+						</ng-template>
+					</ng-select>
+					<button type="button" class="after-select">After</button>`,
+				);
+				const onFocus = vi.spyOn(fixture.componentInstance, 'onFocus');
+				const onBlur = vi.spyOn(fixture.componentInstance, 'onBlur');
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				expect(onFocus).toHaveBeenCalledTimes(1);
+				expect(onBlur).not.toHaveBeenCalled();
+
+				// Moving into the option control and back to input must not emit spurious blur/focus
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.focused).toBe(true);
+				expect(select.element.classList.contains('ng-select-focused')).toBe(true);
+				expect(onBlur).not.toHaveBeenCalled();
+
+				await userEvent.tab({ shift: true });
+				await tickAndDetectChanges(fixture);
+				expect(onFocus).toHaveBeenCalledTimes(1);
+				expect(onBlur).not.toHaveBeenCalled();
+
+				// Leaving the control emits blur once
+				await userEvent.tab();
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(false);
+				expect(select.focused).toBe(false);
+				expect(select.element.classList.contains('ng-select-focused')).toBe(false);
+				expect(onBlur).toHaveBeenCalledTimes(1);
+			});
+
+			it('should clear focused state if the dropdown closes while an option control has focus', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" (blur)="onBlur($event)" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
+						</ng-template>
+					</ng-select>`,
+				);
+				const onBlur = vi.spyOn(fixture.componentInstance, 'onBlur');
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.focused).toBe(true);
+
+				select.close();
+				await tickAndDetectChanges(fixture);
+				expect(select.focused).toBe(false);
+				expect(select.element.classList.contains('ng-select-focused')).toBe(false);
+				expect(onBlur).toHaveBeenCalledTimes(1);
+			});
+
+			it('should not double-handle ArrowDown when the overlay is appended inside ng-select', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" appendTo="ng-select" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
+						</ng-template>
+					</ng-select>`,
+				);
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(document.activeElement.classList.contains('info-btn')).toBe(true);
+
+				await userEvent.keyboard('{ArrowDown}');
+				await tickAndDetectChanges(fixture);
+				expect(select.itemsList.markedItem.label).toBe('London');
+			});
 		});
 	});
 });

@@ -109,6 +109,7 @@
 	<ng-dropdown-panel
 		class="ng-dropdown-panel"
 		(keydown)="handleDropdownKeyDown($event)"
+		(focusout)="handleDropdownFocusOut($event)"
 		[virtualScroll]="dropdownVirtualScroll()"
 		[bufferAmount]="bufferAmount()"
 		[position]="dropdownPosition()"

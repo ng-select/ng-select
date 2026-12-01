@@ -676,6 +676,10 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 */
 	@HostListener('keydown', ['$event'])
 	handleKeyDown($event: KeyboardEvent) {
+		const target = $event.target as HTMLElement | null;
+		if (target?.closest?.('ng-dropdown-panel')) {
+			return;
+		}
 		const keyName = $event.key;
 		if (Object.values(KeyCode).includes(keyName as KeyCode)) {
 			if (this.keyDownFn()($event) === false) {
@@ -1003,6 +1007,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		if (!this.isOpen() || this._manualOpen) {
 			return;
 		}
+		const activeWasInDropdown = this._isInsideDropdown(this._document.activeElement);
 		this.isOpen.set(false);
 		this._isComposing = false;
 		if (!this._editableSearchTermActive()) {
@@ -1016,6 +1021,11 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		// Detach synchronously (effects only flush on the next tick): the panel must leave
 		// the DOM without relying on zone-triggered change detection (#2765)
 		this._syncDropdownOverlay();
+		if (activeWasInDropdown && this._focused) {
+			this.element.classList.remove('ng-select-focused');
+			this._focused = false;
+			this.blurEvent.emit(undefined);
+		}
 		this.detectChanges();
 	}
 
@@ -1279,6 +1289,9 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 * @since 3.0.0
 	 */
 	onInputBlur($event: FocusEvent) {
+		if (this._isInsideDropdown($event.relatedTarget as Node | null)) {
+			return;
+		}
 		this.element.classList.remove('ng-select-focused');
 		this.blurEvent.emit($event);
 		if (!this.isOpen() && !this.disabled()) {
@@ -1817,8 +1830,8 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 				if (!this.isOpen() || this._manualOpen) {
 					return;
 				}
-				this.close();
 				this.focus();
+				this.close();
 				$event.preventDefault();
 				break;
 			case KeyCode.ArrowDown:
@@ -1836,6 +1849,27 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 				this._handleArrowUp($event);
 				break;
 		}
+	}
+
+	/**
+	 * Completes blur handling when focus leaves a dropdown control for an element outside
+	 * both the select host and the dropdown overlay (#2284).
+	 */
+	protected handleDropdownFocusOut($event: FocusEvent) {
+		const nextTarget = $event.relatedTarget as Node | null;
+		if (nextTarget && (this.element.contains(nextTarget) || this._isInsideDropdown(nextTarget))) {
+			return;
+		}
+		if (this._focused) {
+			this.onInputBlur($event);
+		}
+	}
+
+	/**
+	 * Determines whether a DOM node is inside the open dropdown overlay.
+	 */
+	private _isInsideDropdown(node: Node | null): boolean {
+		return !!node && !!this.dropdownOverlayRef?.overlayElement?.contains(node);
 	}
 
 	/**
