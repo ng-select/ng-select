@@ -56,6 +56,7 @@ export const contributors: Contributor[] = [
 	{ login: 'schwastek', id: 31923722, name: 'schwastek' },
 	{ login: 'saschaB91', id: 30199786, name: 'Sascha Berger' },
 	{ login: 'rmaiersilldorff', id: 73933518, name: 'Robert Maier-Silldorff' },
+	{ login: 'rafaelrsi22', id: 62354132, name: 'Rafael Godoy' },
 	{ login: 'oliverguenther', id: 459462, name: 'Oliver Günther' },
 	{ login: 'npnsap', id: 143161837, name: 'Nupin' },
 	{ login: 'myabc', id: 755, name: 'Alexander Brandon Coles' },

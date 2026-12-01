@@ -7,12 +7,10 @@
 	class="ng-select-container">
 	<div class="ng-value-container">
 		@if ((selectedItems.length === 0 && !searchTerm) || (fixedPlaceholder() ?? config.fixedPlaceholder)) {
-			<ng-template #defaultPlaceholderTemplate>
-				<div class="ng-placeholder">{{ placeholder() ?? config.placeholder }}</div>
-			</ng-template>
-			@if (!filtered || !placeholderTemplate()) {
-				<ng-template [ngTemplateOutlet]="placeholderTemplate() || defaultPlaceholderTemplate"> </ng-template>
-			}
+			<div class="ng-placeholder">
+				<ng-template #defaultPlaceholderTemplate>{{ placeholder() ?? config.placeholder }}</ng-template>
+				<ng-template [ngTemplateOutlet]="placeholderTemplate() || defaultPlaceholderTemplate"></ng-template>
+			</div>
 		}
 
 		@if ((!multiLabelTemplate() || !multiple()) && selectedItems.length > 0) {

@@ -482,7 +482,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		if (this.appearance() !== 'outline') {
 			return;
 		}
-		const label = this.element.querySelector<HTMLElement>('.ng-select-container > .ng-value-container .ng-placeholder');
+		const label = this.element.querySelector<HTMLElement>('.ng-select-container > .ng-value-container > .ng-placeholder');
 		const width = label ? label.offsetWidth * 0.75 : 0;
 		if (width !== this.outlineNotchWidth()) {
 			this.outlineNotchWidth.set(width);

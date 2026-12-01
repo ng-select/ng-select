@@ -393,17 +393,19 @@ describe('NgSelectComponent', () => {
 		it('should display ng-placeholder template', async () => {
 			const fixture = createTestingModule(
 				NgSelectTestComponent,
-				`<ng-select [(ngModel)]="selectedCity">
+				`<ng-select [(ngModel)]="selectedCity" placeholder="default placeholder">
 					<ng-template ng-placeholder-tmp>
 						<div class="placeholder-template">Select your city</div>
 					</ng-template>
-                </ng-select>`,
+				</ng-select>`,
 			);
 
 			fixture.componentInstance.selectedCity = undefined;
 			await tickAndDetectChanges(fixture);
-			expect(fixture.debugElement.query(By.css('.placeholder-template')).nativeElement.innerHTML).toBe('Select your city');
-			expect(fixture.debugElement.query(By.css('.ng-placeholder'))).toBeFalsy();
+			const placeholder = fixture.debugElement.query(By.css('.ng-placeholder'));
+			expect(placeholder).toBeTruthy();
+			expect(placeholder.query(By.css('.placeholder-template')).nativeElement.innerHTML).toBe('Select your city');
+			expect(placeholder.nativeElement.textContent.trim()).toBe('Select your city');
 		});
 
 		it('should hide ng-placeholder template while typing', async () => {
@@ -413,19 +415,65 @@ describe('NgSelectComponent', () => {
 					<ng-template ng-placeholder-tmp>
 						<div class="placeholder-template">Select your city</div>
 					</ng-template>
-                </ng-select>`,
+				</ng-select>`,
+			);
+
+			await tickAndDetectChanges(fixture);
+			const placeholder: HTMLElement = fixture.nativeElement.querySelector('.ng-placeholder');
+			expect(placeholder.querySelector('.placeholder-template')).toBeTruthy();
+			expect(getComputedStyle(placeholder).display).not.toBe('none');
+
+			fixture.componentInstance.select().filter('vil');
+			await tickAndDetectChanges(fixture);
+			expect(getComputedStyle(placeholder).display).toBe('none');
+
+			fixture.componentInstance.select().filter('');
+			await tickAndDetectChanges(fixture);
+			expect(getComputedStyle(placeholder).display).not.toBe('none');
+		});
+
+		it('should remove ng-placeholder template when an item is selected and fixedPlaceholder is false', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities" bindLabel="name" [fixedPlaceholder]="false" [(ngModel)]="selectedCity">
+					<ng-template ng-placeholder-tmp>
+						<div class="placeholder-template">Select your city</div>
+					</ng-template>
+				</ng-select>`,
 			);
 
 			await tickAndDetectChanges(fixture);
 			expect(fixture.debugElement.query(By.css('.placeholder-template'))).toBeTruthy();
 
-			fixture.componentInstance.select().filter('vil');
+			fixture.componentInstance.selectedCity = fixture.componentInstance.cities[0];
+			await tickAndDetectChanges(fixture);
 			await tickAndDetectChanges(fixture);
 			expect(fixture.debugElement.query(By.css('.placeholder-template'))).toBeFalsy();
+			expect(fixture.debugElement.query(By.css('.ng-placeholder'))).toBeFalsy();
 
-			fixture.componentInstance.select().filter('');
+			fixture.componentInstance.select().handleClearClick();
+			await tickAndDetectChanges(fixture);
 			await tickAndDetectChanges(fixture);
 			expect(fixture.debugElement.query(By.css('.placeholder-template'))).toBeTruthy();
+		});
+
+		it('should keep ng-placeholder template wrapped in .ng-placeholder when an item is selected', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+					<ng-template ng-placeholder-tmp>
+						<div class="placeholder-template">Select your city</div>
+					</ng-template>
+				</ng-select>`,
+			);
+
+			fixture.componentInstance.selectedCity = fixture.componentInstance.cities[0];
+			await tickAndDetectChanges(fixture);
+			await tickAndDetectChanges(fixture);
+
+			const container: HTMLElement = fixture.nativeElement.querySelector('.ng-select-container');
+			expect(container.classList.contains('ng-has-value')).toBe(true);
+			expect(container.querySelector('.ng-value-container > .ng-placeholder .placeholder-template')).toBeTruthy();
 		});
 
 		it('should display ng-placeholder if an item is selected', async () => {

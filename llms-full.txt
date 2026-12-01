@@ -1058,6 +1058,7 @@ Everyone who has landed commits since 2024, most commits first. See the full his
 - [schwastek](https://github.com/schwastek) (@schwastek)
 - [Sascha Berger](https://github.com/saschaB91) (@saschaB91)
 - [Robert Maier-Silldorff](https://github.com/rmaiersilldorff) (@rmaiersilldorff)
+- [Rafael Godoy](https://github.com/rafaelrsi22) (@rafaelrsi22)
 - [Oliver Günther](https://github.com/oliverguenther) (@oliverguenther)
 - [Nupin](https://github.com/npnsap) (@npnsap)
 - [Alexander Brandon Coles](https://github.com/myabc) (@myabc)

@@ -164,7 +164,7 @@ $ng-select-dropdown-shadow: 0 1px 0 rgba(0, 0, 0, 0.06) !default;
 				padding-right: var(--ng-select-value-padding-left, #{$ng-select-value-padding-left});
 				padding-left: 0;
 			}
-			.ng-placeholder {
+			> .ng-placeholder {
 				color: var(--ng-select-placeholder, #{$ng-select-placeholder});
 			}
 		}
@@ -260,7 +260,7 @@ $ng-select-dropdown-shadow: 0 1px 0 rgba(0, 0, 0, 0.06) !default;
 						color: var(--ng-select-input-text, #{$ng-select-input-text});
 					}
 				}
-				.ng-placeholder {
+				> .ng-placeholder {
 					top: 5px;
 					padding-bottom: 5px;
 					padding-left: 3px;

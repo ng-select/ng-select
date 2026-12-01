@@ -60,7 +60,7 @@
 	}
 
 	&.ng-select-filtered {
-		.ng-placeholder {
+		:where(.ng-value-container) > .ng-placeholder {
 			display: none;
 		}
 	}
@@ -145,7 +145,7 @@
 			.ng-value-container {
 				flex-wrap: wrap;
 
-				.ng-placeholder {
+				> .ng-placeholder {
 					position: absolute;
 				}
 
@@ -168,7 +168,7 @@
 					z-index: 2;
 				}
 
-				.ng-placeholder {
+				> .ng-placeholder {
 					z-index: 1;
 				}
 			}
