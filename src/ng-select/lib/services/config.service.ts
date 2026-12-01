@@ -43,6 +43,8 @@ export class NgSelectConfig {
 	deselectOnClick: boolean;
 	/** Control tab navigation behavior for the clear button. */
 	tabFocusOnClear = true;
+	/** Allow Tab key navigation into focusable controls inside the currently marked option. */
+	tabFocusOnOptionControls = false;
 	/**
 	 * Controls which DOM event is used to detect outside clicks for closing the dropdown.
 	 * Defaults to 'click'. Set to 'mousedown' to handle early outside interactions

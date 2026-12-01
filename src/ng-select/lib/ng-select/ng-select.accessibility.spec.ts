@@ -385,10 +385,29 @@ describe('NgSelectComponent', () => {
 		});
 
 		describe('focusable controls inside options (#2284)', () => {
-			it('should move keyboard focus into and across focusable controls inside the marked option via Tab and Shift+Tab', async () => {
+			it('should close the dropdown on Tab by default without affecting existing templates', async () => {
 				const fixture = createTestingModule(
 					NgSelectTestComponent,
 					`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
+						</ng-template>
+					</ng-select>`,
+				);
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(false);
+			});
+
+			it('should move keyboard focus into and across focusable controls inside the marked option via Tab and Shift+Tab when tabFocusOnOptionControls is enabled', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" [(ngModel)]="selectedCity">
 						<ng-template ng-option-tmp let-item="item">
 							<span>{{ item.name }}</span>
 							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
@@ -441,7 +460,7 @@ describe('NgSelectComponent', () => {
 			it('should move marked option on ArrowDown/ArrowUp and close on Escape from a focused option control', async () => {
 				const fixture = createTestingModule(
 					NgSelectTestComponent,
-					`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+					`<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" [(ngModel)]="selectedCity">
 						<ng-template ng-option-tmp let-item="item">
 							<span>{{ item.name }}</span>
 							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
@@ -484,7 +503,7 @@ describe('NgSelectComponent', () => {
 			it('should close the dropdown on Tab when option controls are disabled', async () => {
 				const fixture = createTestingModule(
 					NgSelectTestComponent,
-					`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+					`<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" [(ngModel)]="selectedCity">
 						<ng-template ng-option-tmp let-item="item">
 							<span>{{ item.name }}</span>
 							<button type="button" disabled>Disabled Info</button>
@@ -503,7 +522,7 @@ describe('NgSelectComponent', () => {
 			it('should preserve focus state while moving between input and option controls and blur once when leaving', async () => {
 				const fixture = createTestingModule(
 					NgSelectTestComponent,
-					`<ng-select [items]="cities" bindLabel="name" (focus)="onFocus($event)" (blur)="onBlur($event)" [(ngModel)]="selectedCity">
+					`<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" (focus)="onFocus($event)" (blur)="onBlur($event)" [(ngModel)]="selectedCity">
 						<ng-template ng-option-tmp let-item="item">
 							<span>{{ item.name }}</span>
 							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
@@ -542,10 +561,40 @@ describe('NgSelectComponent', () => {
 				expect(onBlur).toHaveBeenCalledTimes(1);
 			});
 
-			it('should clear focused state if the dropdown closes while an option control has focus', async () => {
+			it('should restore focus to the combobox input when Enter on an option button closes the dropdown', async () => {
 				const fixture = createTestingModule(
 					NgSelectTestComponent,
-					`<ng-select [items]="cities" bindLabel="name" (blur)="onBlur($event)" [(ngModel)]="selectedCity">
+					`<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" (blur)="onBlur($event)" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<button type="button" class="select-btn">Pick</button>
+						</ng-template>
+					</ng-select>`,
+				);
+				const onBlur = vi.spyOn(fixture.componentInstance, 'onBlur');
+				const select = fixture.componentInstance.select();
+				const input = select.searchInput().nativeElement;
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				expect(document.activeElement.classList.contains('select-btn')).toBe(true);
+
+				await userEvent.keyboard('{Enter}');
+				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(false);
+				expect(fixture.componentInstance.selectedCity).toEqual(fixture.componentInstance.cities[0]);
+				expect(document.activeElement).toBe(input);
+				expect(select.focused).toBe(true);
+				expect(onBlur).not.toHaveBeenCalled();
+			});
+
+			it('should blur with a FocusEvent and not steal focus when clicking outside while an option control has focus', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<div class="outside-box">Outside</div>
+					<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" (blur)="onBlur($event)" [(ngModel)]="selectedCity">
 						<ng-template ng-option-tmp let-item="item">
 							<span>{{ item.name }}</span>
 							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>
@@ -559,19 +608,22 @@ describe('NgSelectComponent', () => {
 
 				await userEvent.tab();
 				await tickAndDetectChanges(fixture);
-				expect(select.focused).toBe(true);
+				expect(document.activeElement.classList.contains('info-btn')).toBe(true);
 
-				select.close();
+				const outside: HTMLElement = fixture.nativeElement.querySelector('.outside-box');
+				await userEvent.click(outside);
 				await tickAndDetectChanges(fixture);
+				expect(select.isOpen()).toBe(false);
 				expect(select.focused).toBe(false);
-				expect(select.element.classList.contains('ng-select-focused')).toBe(false);
+				expect(document.activeElement).not.toBe(select.searchInput().nativeElement);
 				expect(onBlur).toHaveBeenCalledTimes(1);
+				expect(onBlur.mock.calls[0][0]).toBeInstanceOf(FocusEvent);
 			});
 
 			it('should not double-handle ArrowDown when the overlay is appended inside ng-select', async () => {
 				const fixture = createTestingModule(
 					NgSelectTestComponent,
-					`<ng-select [items]="cities" bindLabel="name" appendTo="ng-select" [(ngModel)]="selectedCity">
+					`<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" appendTo="ng-select" [(ngModel)]="selectedCity">
 						<ng-template ng-option-tmp let-item="item">
 							<span>{{ item.name }}</span>
 							<button type="button" class="info-btn" (click)="$event.stopPropagation()">Info</button>

@@ -225,6 +225,12 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	/** Control tab navigation behavior for the clear button. Default `true` */
 	readonly _tabFocusOnClearButton = input<boolean | undefined>(undefined, { alias: 'tabFocusOnClearButton' });
 	readonly tabFocusOnClearButton = linkedSignal(() => this._tabFocusOnClearButton());
+	/** Allow Tab key navigation into focusable controls inside the currently marked option. Default `false` */
+	readonly _tabFocusOnOptionControls = input(this.config.tabFocusOnOptionControls ?? false, {
+		alias: 'tabFocusOnOptionControls',
+		transform: booleanAttribute,
+	});
+	readonly tabFocusOnOptionControls = linkedSignal(() => this._tabFocusOnOptionControls());
 	/** Indicates whether to select all children or group itself */
 	readonly _selectableGroupAsModel = input(true, { alias: 'selectableGroupAsModel', transform: booleanAttribute });
 	readonly selectableGroupAsModel = linkedSignal(() => this._selectableGroupAsModel());
@@ -677,7 +683,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	@HostListener('keydown', ['$event'])
 	handleKeyDown($event: KeyboardEvent) {
 		const target = $event.target as HTMLElement | null;
-		if (target?.closest?.('ng-dropdown-panel')) {
+		if (target?.closest?.('ng-dropdown-panel .ng-option, ng-dropdown-panel .ng-optgroup')) {
 			return;
 		}
 		const keyName = $event.key;
@@ -1007,7 +1013,11 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		if (!this.isOpen() || this._manualOpen) {
 			return;
 		}
-		const activeWasInDropdown = this._isInsideDropdown(this._document.activeElement);
+		if (this._isInsideDropdown(this._document.activeElement)) {
+			// Restore focus to the combobox input before detaching the overlay so keyboard users
+			// activating a control inside an option (e.g. Enter on a button) don't lose focus to <body>.
+			this.focus();
+		}
 		this.isOpen.set(false);
 		this._isComposing = false;
 		if (!this._editableSearchTermActive()) {
@@ -1021,11 +1031,6 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		// Detach synchronously (effects only flush on the next tick): the panel must leave
 		// the DOM without relying on zone-triggered change detection (#2765)
 		this._syncDropdownOverlay();
-		if (activeWasInDropdown && this._focused) {
-			this.element.classList.remove('ng-select-focused');
-			this._focused = false;
-			this.blurEvent.emit(undefined);
-		}
 		this.detectChanges();
 	}
 
@@ -1922,7 +1927,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 				this.close();
 			}
 		} else {
-			if (!$event.shiftKey) {
+			if (this.tabFocusOnOptionControls() && !$event.shiftKey) {
 				const tabbable = this._getMarkedOptionTabbableElements();
 				if (tabbable.length > 0) {
 					tabbable[0].focus();
