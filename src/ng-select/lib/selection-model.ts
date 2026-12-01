@@ -77,7 +77,7 @@ export class DefaultSelectionModel implements SelectionModel {
 	 */
 	select(item: NgOption, multiple: boolean, groupAsModel: boolean) {
 		item.selected = true;
-		if (!item.children || (!multiple && groupAsModel)) {
+		if (!item.children?.length || (!multiple && groupAsModel)) {
 			this._selected.push(item);
 		}
 		if (multiple) {
@@ -85,7 +85,7 @@ export class DefaultSelectionModel implements SelectionModel {
 				const childrenCount = item.parent.children.length;
 				const selectedCount = item.parent.children.filter((x) => x.selected).length;
 				item.parent.selected = childrenCount === selectedCount;
-			} else if (item.children) {
+			} else if (item.children?.length) {
 				this._setChildrenSelectedState(item.children, true);
 				this._removeChildren(item);
 				if (groupAsModel && this._activeChildren(item)) {

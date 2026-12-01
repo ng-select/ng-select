@@ -1,6 +1,17 @@
 <p>Custom header and footer using <b>ng-header-tmp</b> and <b>ng-footer-tmp</b></p>
+<p>
+	With <b>[tabFocusOnHeaderFooter]="true"</b>, press <kbd>Tab</kbd> while the dropdown is open to reach the header buttons; <kbd>Shift+Tab</kbd> goes back to
+	the search input and <kbd>Escape</kbd> closes the dropdown.
+</p>
 
-<ng-select [multiple]="true" [items]="people" [(ngModel)]="selectedPeople" placeholder="Select people" bindLabel="name" bindValue="name">
+<ng-select
+	[multiple]="true"
+	[items]="people"
+	[(ngModel)]="selectedPeople"
+	[tabFocusOnHeaderFooter]="true"
+	placeholder="Select people"
+	bindLabel="name"
+	bindValue="name">
 	<ng-template ng-header-tmp>
 		<button (click)="selectAll()" class="btn btn-sm btn-secondary">Select all</button>
 		<button (click)="unselectAll()" class="btn btn-sm btn-secondary">Unselect all</button>

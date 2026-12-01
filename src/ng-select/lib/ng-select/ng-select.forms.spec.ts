@@ -1684,6 +1684,98 @@ describe('NgSelectComponent', () => {
 			await selectOption(fixture, KeyCode.ArrowDown, 0);
 			expect(fixture.componentInstance.selectedAccount).toBe('United States');
 		});
+
+		it('should allow selecting, unselecting, filtering, and binding a pre-grouped parent without children when selectableGroupAsModel is false', async () => {
+			const fixture = createTestingModule(
+				NgSelectGroupingTestComponent,
+				`<ng-select [items]="projects"
+                        bindLabel="title"
+                        bindValue="id"
+                        groupBy="subprojects"
+                        [multiple]="true"
+                        [selectableGroup]="true"
+                        [selectableGroupAsModel]="false"
+                        [closeOnSelect]="false"
+                        [(ngModel)]="selectedProjects">
+                </ng-select>`,
+			);
+
+			fixture.componentInstance.projects = [
+				{ id: 'p0', title: 'Project 0', subprojects: [] },
+				{
+					id: 'p1',
+					title: 'Project A',
+					subprojects: [
+						{ id: 's1p1', title: 'Subproject 1 of A' },
+						{ id: 's2p1', title: 'Subproject 2 of A' },
+					],
+				},
+			];
+			fixture.componentInstance.selectedProjects = [];
+			await tickAndDetectChanges(fixture);
+
+			const select = fixture.componentInstance.select();
+			// Select childless parent
+			select.toggleItem(select.itemsList.items[0]);
+			await tickAndDetectChanges(fixture);
+			expect(fixture.componentInstance.selectedProjects).toEqual(['p0']);
+			expect(fixture.nativeElement.querySelector('.ng-value-label').textContent.trim()).toBe('Project 0');
+
+			// Select parent with children -> selects its children
+			select.toggleItem(select.itemsList.items[1]);
+			await tickAndDetectChanges(fixture);
+			expect(fixture.componentInstance.selectedProjects).toEqual(['p0', 's1p1', 's2p1']);
+
+			// Deselect childless parent
+			select.toggleItem(select.itemsList.items[0]);
+			await tickAndDetectChanges(fixture);
+			expect(fixture.componentInstance.selectedProjects).toEqual(['s1p1', 's2p1']);
+
+			// Filter matches childless parent
+			select.filter('Project 0');
+			expect(select.itemsList.filteredItems.map((x) => x.label)).toEqual(['Project 0']);
+
+			// Programmatic model write selects childless parent
+			select.filter('');
+			fixture.componentInstance.selectedProjects = ['p0'];
+			await tickAndDetectChanges(fixture);
+			expect(select.itemsList.items[0].selected).toBe(true);
+			expect(fixture.nativeElement.querySelector('.ng-value-label').textContent.trim()).toBe('Project 0');
+		});
+
+		it('should bind pre-grouped parent id via bindValue when selectableGroupAsModel is true', async () => {
+			const fixture = createTestingModule(
+				NgSelectGroupingTestComponent,
+				`<ng-select [items]="projects"
+                        bindLabel="title"
+                        bindValue="id"
+                        groupBy="subprojects"
+                        [multiple]="true"
+                        [selectableGroup]="true"
+                        [selectableGroupAsModel]="true"
+                        [closeOnSelect]="false"
+                        [(ngModel)]="selectedProjects">
+                </ng-select>`,
+			);
+
+			fixture.componentInstance.projects = [
+				{ id: 'p0', title: 'Project 0', subprojects: [] },
+				{
+					id: 'p1',
+					title: 'Project A',
+					subprojects: [{ id: 's1p1', title: 'Subproject 1 of A' }],
+				},
+			];
+			fixture.componentInstance.selectedProjects = [];
+			await tickAndDetectChanges(fixture);
+
+			const select = fixture.componentInstance.select();
+			select.toggleItem(select.itemsList.items[0]);
+			select.toggleItem(select.itemsList.items[1]);
+			await tickAndDetectChanges(fixture);
+
+			expect(fixture.componentInstance.selectedProjects).toEqual(['p0', 'p1']);
+		});
 	});
 
 	describe('NgSelectModule', () => {

@@ -14,6 +14,7 @@ type OptionGroups = Map<string | NgOption, NgOption[]>;
  */
 export class ItemsList {
 	private _groups: OptionGroups;
+	private _groupParents = new Map<string | NgOption, NgOption>();
 	private readonly _trackKeys = new WeakMap<NgOption, unknown>();
 	private _groupTrackKeys = new Map<unknown, object>();
 	private readonly _usedTrackKeys = new Set<unknown>();
@@ -149,6 +150,7 @@ export class ItemsList {
 			this._groups = new Map();
 			this._groups.set(undefined, this._items);
 			this._groupTrackKeys.clear();
+			this._groupParents.clear();
 		}
 		this._assignTrackKeys();
 		this._filteredItems = [...this._items];
@@ -220,9 +222,14 @@ export class ItemsList {
 		if (this._ngSelect.compareWith()) {
 			findBy = (item) => this._ngSelect.compareWith()(item.value, value);
 		} else if (this._ngSelect.bindValue()) {
-			findBy = (item) => !item.children && this.resolveNested(item.value, this._ngSelect.bindValue()) === value;
+			const bindValue = this._ngSelect.bindValue();
+			const leaf = this._items.find((item) => !item.children && this.resolveNested(item.value, bindValue) === value);
+			if (leaf || !this._ngSelect.selectableGroup()) {
+				return leaf;
+			}
+			return this._items.find((item) => item.children && this.resolveNested(item.value, bindValue) === value);
 		} else {
-			findBy = (item) => item.value === value || (!item.children && item.label && item.label === this.resolveNested(value, this._ngSelect.bindLabel()));
+			findBy = (item) => item.value === value || (!item.children?.length && item.label && item.label === this.resolveNested(value, this._ngSelect.bindLabel()));
 		}
 		return this._items.find((item) => findBy(item));
 	}
@@ -296,8 +303,19 @@ export class ItemsList {
 		const hideSelected = this._ngSelect.hideSelected();
 
 		for (const key of Array.from(this._groups.keys())) {
+			const groupItems = this._groups.get(key);
+			if (groupItems.length === 0) {
+				const head = this._groupParents.get(key);
+				if (head && !(hideSelected && head.selected)) {
+					const searchItem = this._ngSelect.searchFn() ? head.value : head;
+					if (match(term, searchItem)) {
+						this._filteredItems.push(head);
+					}
+				}
+				continue;
+			}
 			const matchedItems = [];
-			for (const item of this._groups.get(key)) {
+			for (const item of groupItems) {
 				if (hideSelected && ((item.parent && item.parent.selected) || item.selected)) {
 					continue;
 				}
@@ -625,10 +643,9 @@ export class ItemsList {
 		}
 
 		// Check if items are already grouped by given key.
-		const firstValue = items[0].value;
-		if (firstValue != null && Array.isArray(firstValue[<string>prop])) {
+		if (typeof prop === 'string' && items.some((item) => item.value != null && Array.isArray(item.value[prop]))) {
 			for (const item of items) {
-				const children = (item.value?.[<string>prop] || []).map((x, index) => this.mapItem(x, index));
+				const children = (Array.isArray(item.value?.[prop]) ? item.value[prop] : []).map((x, index) => this.mapItem(x, index));
 				groups.set(item, children);
 			}
 			return groups;
@@ -664,6 +681,7 @@ export class ItemsList {
 		const isGroupByFn = isFunction(this._ngSelect.groupBy());
 		const prevGroupTrackKeys = this._groupTrackKeys;
 		const nextGroupTrackKeys = new Map<unknown, object>();
+		const nextGroupParents = new Map<string | NgOption, NgOption>();
 		const items = [];
 		for (const key of Array.from(groups.keys())) {
 			let i = items.length;
@@ -682,13 +700,14 @@ export class ItemsList {
 			const isObjectKey = isObject(key);
 			const groupIdentity = isObjectKey ? (<NgOption>key).value : key;
 			const parent: NgOption = {
-				label: isObjectKey ? '' : String(key),
+				label: isObjectKey ? (isDefined((<NgOption>key).label) ? String((<NgOption>key).label) : '') : String(key),
 				children: undefined,
 				parent: null,
 				index: i++,
-				disabled: !this._ngSelect.selectableGroup(),
+				disabled: !this._ngSelect.selectableGroup() || (isObjectKey && !!(<NgOption>key).disabled),
 				htmlId: newId(),
 			};
+			nextGroupParents.set(key, parent);
 			let groupToken: object;
 			if (!nextGroupTrackKeys.has(groupIdentity)) {
 				groupToken = prevGroupTrackKeys.get(groupIdentity) ?? {};
@@ -722,6 +741,7 @@ export class ItemsList {
 			items.push(...children);
 		}
 		this._groupTrackKeys = nextGroupTrackKeys;
+		this._groupParents = nextGroupParents;
 		return items;
 	}
 

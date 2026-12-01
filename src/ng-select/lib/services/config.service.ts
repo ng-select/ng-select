@@ -45,6 +45,8 @@ export class NgSelectConfig {
 	tabFocusOnClear = true;
 	/** Allow Tab key navigation into focusable controls inside the currently marked option. */
 	tabFocusOnOptionControls = false;
+	/** Let Tab move focus into focusable elements of the header and footer templates while the dropdown is open. */
+	tabFocusOnHeaderFooter = false;
 	/**
 	 * Controls which DOM event is used to detect outside clicks for closing the dropdown.
 	 * Defaults to 'click'. Set to 'mousedown' to handle early outside interactions

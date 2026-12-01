@@ -651,6 +651,92 @@ describe('ItemsList', () => {
 			expect(groups[1].children.length).toBe(0);
 			expect(groups[2].children.length).toBe(0);
 		});
+
+		it('should detect pre-grouped items even when the first parent has no children array', () => {
+			cmpRef.setInput('bindLabel', 'title');
+			cmpRef.setInput('groupBy', 'subprojects');
+			list.setItems([
+				{ id: 'p0', title: 'Project 0' },
+				{ id: 'p1', title: 'Project A', subprojects: [{ id: 's1', title: 'Sub 1' }] },
+			]);
+
+			expect(list.items.length).toBe(3);
+			expect(list.items[0].label).toBe('Project 0');
+			expect(list.items[0].children).toEqual([]);
+			expect(list.items[1].label).toBe('Project A');
+			expect(list.items[1].children.length).toBe(1);
+			expect(list.items[2].parent).toBe(list.items[1]);
+		});
+
+		it('should select and unselect a childless pre-grouped parent when selectableGroupAsModel is false', () => {
+			cmpRef.setInput('bindLabel', 'title');
+			cmpRef.setInput('bindValue', 'id');
+			cmpRef.setInput('groupBy', 'subprojects');
+			cmpRef.setInput('multiple', true);
+			cmpRef.setInput('selectableGroup', true);
+			cmpRef.setInput('selectableGroupAsModel', false);
+			list.setItems([
+				{ id: 'p0', title: 'Project 0', subprojects: [] },
+				{ id: 'p1', title: 'Project A', subprojects: [{ id: 's1', title: 'Sub 1' }] },
+			]);
+
+			list.select(list.items[0]);
+			expect(list.selectedItems).toEqual([list.items[0]]);
+			expect(list.items[0].selected).toBe(true);
+
+			list.unselect(list.items[0]);
+			expect(list.selectedItems).toEqual([]);
+			expect(list.items[0].selected).toBe(false);
+		});
+
+		it('should not duplicate a childless pre-grouped parent when selectableGroupAsModel is true', () => {
+			cmpRef.setInput('bindLabel', 'title');
+			cmpRef.setInput('groupBy', 'subprojects');
+			cmpRef.setInput('multiple', true);
+			cmpRef.setInput('selectableGroup', true);
+			cmpRef.setInput('selectableGroupAsModel', true);
+			list.setItems([
+				{ id: 'p0', title: 'Project 0', subprojects: [] },
+				{ id: 'p1', title: 'Project A', subprojects: [{ id: 's1', title: 'Sub 1' }] },
+			]);
+
+			list.select(list.items[0]);
+			expect(list.selectedItems.length).toBe(1);
+			expect(list.selectedItems[0]).toBe(list.items[0]);
+		});
+
+		it('should match childless pre-grouped parents when filtering and respect hideSelected', () => {
+			cmpRef.setInput('bindLabel', 'title');
+			cmpRef.setInput('groupBy', 'subprojects');
+			cmpRef.setInput('multiple', true);
+			cmpRef.setInput('selectableGroup', true);
+			cmpRef.setInput('hideSelected', true);
+			list.setItems([
+				{ id: 'p0', title: 'Project 0', subprojects: [] },
+				{ id: 'p1', title: 'Project A', subprojects: [{ id: 's1', title: 'Subproject 1 of A' }] },
+			]);
+
+			list.filter('Project 0');
+			expect(list.filteredItems).toEqual([list.items[0]]);
+
+			list.select(list.items[0]);
+			list.filter('Project 0');
+			expect(list.filteredItems).toEqual([]);
+		});
+
+		it('should find a selectable pre-grouped parent by bindValue', () => {
+			cmpRef.setInput('bindLabel', 'title');
+			cmpRef.setInput('bindValue', 'id');
+			cmpRef.setInput('groupBy', 'subprojects');
+			cmpRef.setInput('selectableGroup', true);
+			list.setItems([
+				{ id: 'p0', title: 'Project 0', subprojects: [] },
+				{ id: 'p1', title: 'Project A', subprojects: [{ id: 's1', title: 'Sub 1' }] },
+			]);
+
+			expect(list.findItem('p0')).toBe(list.items[0]);
+			expect(list.findItem('s1')).toBe(list.items[2]);
+		});
 	});
 
 	describe('htmlId', () => {
