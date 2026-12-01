@@ -14,6 +14,9 @@ type OptionGroups = Map<string | NgOption, NgOption[]>;
  */
 export class ItemsList {
 	private _groups: OptionGroups;
+	private readonly _trackKeys = new WeakMap<NgOption, unknown>();
+	private _groupTrackKeys = new Map<unknown, object>();
+	private readonly _usedTrackKeys = new Set<unknown>();
 
 	/**
 	 * Creates an instance of ItemsList.
@@ -145,8 +148,23 @@ export class ItemsList {
 		} else {
 			this._groups = new Map();
 			this._groups.set(undefined, this._items);
+			this._groupTrackKeys.clear();
 		}
+		this._assignTrackKeys();
 		this._filteredItems = [...this._items];
+	}
+
+	/**
+	 * Returns a stable, unique tracking key for an option so `@for` preserves DOM nodes
+	 * across immutable `items` rebuilds without reusing one item's view for another.
+	 *
+	 * @param item - The option to identify.
+	 * @returns The tracking key for the option.
+	 *
+	 * @since 24.2.2
+	 */
+	getTrackKey(item: NgOption): unknown {
+		return this._trackKeys.has(item) ? this._trackKeys.get(item) : item;
 	}
 
 	/**
@@ -218,6 +236,9 @@ export class ItemsList {
 	 */
 	addItem(item: any) {
 		const option = this.mapItem(item, this._items.length);
+		const key = this._usedTrackKeys.has(option.value) ? option : option.value;
+		this._usedTrackKeys.add(key);
+		this._trackKeys.set(option, key);
 		this._items.push(option);
 		this._filteredItems.push(option);
 		return option;
@@ -641,6 +662,8 @@ export class ItemsList {
 	 */
 	private _flatten(groups: OptionGroups) {
 		const isGroupByFn = isFunction(this._ngSelect.groupBy());
+		const prevGroupTrackKeys = this._groupTrackKeys;
+		const nextGroupTrackKeys = new Map<unknown, object>();
 		const items = [];
 		for (const key of Array.from(groups.keys())) {
 			let i = items.length;
@@ -657,6 +680,7 @@ export class ItemsList {
 			}
 
 			const isObjectKey = isObject(key);
+			const groupIdentity = isObjectKey ? (<NgOption>key).value : key;
 			const parent: NgOption = {
 				label: isObjectKey ? '' : String(key),
 				children: undefined,
@@ -665,6 +689,14 @@ export class ItemsList {
 				disabled: !this._ngSelect.selectableGroup(),
 				htmlId: newId(),
 			};
+			let groupToken: object;
+			if (!nextGroupTrackKeys.has(groupIdentity)) {
+				groupToken = prevGroupTrackKeys.get(groupIdentity) ?? {};
+				nextGroupTrackKeys.set(groupIdentity, groupToken);
+			} else {
+				groupToken = parent;
+			}
+			this._trackKeys.set(parent, groupToken);
 			const groupKey = isGroupByFn ? this._ngSelect.bindLabel() : <string>this._ngSelect.groupBy();
 			const groupValue =
 				this._ngSelect.groupValue() ||
@@ -689,6 +721,23 @@ export class ItemsList {
 			items.push(parent);
 			items.push(...children);
 		}
+		this._groupTrackKeys = nextGroupTrackKeys;
 		return items;
+	}
+
+	/**
+	 * Assigns a stable, unique tracking key to each mapped option.
+	 */
+	private _assignTrackKeys() {
+		this._usedTrackKeys.clear();
+		for (const item of this._items) {
+			if (item.children && this._trackKeys.has(item)) {
+				this._usedTrackKeys.add(this._trackKeys.get(item));
+				continue;
+			}
+			const key = this._usedTrackKeys.has(item.value) ? item : item.value;
+			this._usedTrackKeys.add(key);
+			this._trackKeys.set(item, key);
+		}
 	}
 }

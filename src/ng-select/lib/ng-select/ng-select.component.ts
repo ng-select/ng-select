@@ -1,3 +1,4 @@
+import { InteractivityChecker } from '@angular/cdk/a11y';
 import { OverlayRef } from '@angular/cdk/overlay';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -224,6 +225,12 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	/** Control tab navigation behavior for the clear button. Default `true` */
 	readonly _tabFocusOnClearButton = input<boolean | undefined>(undefined, { alias: 'tabFocusOnClearButton' });
 	readonly tabFocusOnClearButton = linkedSignal(() => this._tabFocusOnClearButton());
+	/** Allow Tab key navigation into focusable controls inside the currently marked option. Default `false` */
+	readonly _tabFocusOnOptionControls = input(this.config.tabFocusOnOptionControls ?? false, {
+		alias: 'tabFocusOnOptionControls',
+		transform: booleanAttribute,
+	});
+	readonly tabFocusOnOptionControls = linkedSignal(() => this._tabFocusOnOptionControls());
 	/** Indicates whether to select all children or group itself */
 	readonly _selectableGroupAsModel = input(true, { alias: 'selectableGroupAsModel', transform: booleanAttribute });
 	readonly selectableGroupAsModel = linkedSignal(() => this._selectableGroupAsModel());
@@ -363,20 +370,33 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		}
 		return this.multiple();
 	});
-	// content child queries
-	readonly optionTemplate = contentChild(NgOptionTemplateDirective, { read: TemplateRef });
-	readonly optgroupTemplate = contentChild(NgOptgroupTemplateDirective, { read: TemplateRef });
-	readonly labelTemplate = contentChild(NgLabelTemplateDirective, { read: TemplateRef });
-	readonly multiLabelTemplate = contentChild(NgMultiLabelTemplateDirective, { read: TemplateRef });
-	readonly headerTemplate = contentChild(NgHeaderTemplateDirective, { read: TemplateRef });
-	readonly footerTemplate = contentChild(NgFooterTemplateDirective, { read: TemplateRef });
-	readonly notFoundTemplate = contentChild(NgNotFoundTemplateDirective, { read: TemplateRef });
-	readonly placeholderTemplate = contentChild(NgPlaceholderTemplateDirective, { read: TemplateRef });
-	readonly typeToSearchTemplate = contentChild(NgTypeToSearchTemplateDirective, { read: TemplateRef });
-	readonly loadingTextTemplate = contentChild(NgLoadingTextTemplateDirective, { read: TemplateRef });
-	readonly tagTemplate = contentChild(NgTagTemplateDirective, { read: TemplateRef });
-	readonly loadingSpinnerTemplate = contentChild(NgLoadingSpinnerTemplateDirective, { read: TemplateRef });
-	readonly clearButtonTemplate = contentChild(NgClearButtonTemplateDirective, { read: TemplateRef });
+	// content child queries (linkedSignal preserves Signal reads while allowing programmatic overrides via .set())
+	private readonly _optionTemplate = contentChild(NgOptionTemplateDirective, { read: TemplateRef });
+	readonly optionTemplate = linkedSignal(() => this._optionTemplate());
+	private readonly _optgroupTemplate = contentChild(NgOptgroupTemplateDirective, { read: TemplateRef });
+	readonly optgroupTemplate = linkedSignal(() => this._optgroupTemplate());
+	private readonly _labelTemplate = contentChild(NgLabelTemplateDirective, { read: TemplateRef });
+	readonly labelTemplate = linkedSignal(() => this._labelTemplate());
+	private readonly _multiLabelTemplate = contentChild(NgMultiLabelTemplateDirective, { read: TemplateRef });
+	readonly multiLabelTemplate = linkedSignal(() => this._multiLabelTemplate());
+	private readonly _headerTemplate = contentChild(NgHeaderTemplateDirective, { read: TemplateRef });
+	readonly headerTemplate = linkedSignal(() => this._headerTemplate());
+	private readonly _footerTemplate = contentChild(NgFooterTemplateDirective, { read: TemplateRef });
+	readonly footerTemplate = linkedSignal(() => this._footerTemplate());
+	private readonly _notFoundTemplate = contentChild(NgNotFoundTemplateDirective, { read: TemplateRef });
+	readonly notFoundTemplate = linkedSignal(() => this._notFoundTemplate());
+	private readonly _placeholderTemplate = contentChild(NgPlaceholderTemplateDirective, { read: TemplateRef });
+	readonly placeholderTemplate = linkedSignal(() => this._placeholderTemplate());
+	private readonly _typeToSearchTemplate = contentChild(NgTypeToSearchTemplateDirective, { read: TemplateRef });
+	readonly typeToSearchTemplate = linkedSignal(() => this._typeToSearchTemplate());
+	private readonly _loadingTextTemplate = contentChild(NgLoadingTextTemplateDirective, { read: TemplateRef });
+	readonly loadingTextTemplate = linkedSignal(() => this._loadingTextTemplate());
+	private readonly _tagTemplate = contentChild(NgTagTemplateDirective, { read: TemplateRef });
+	readonly tagTemplate = linkedSignal(() => this._tagTemplate());
+	private readonly _loadingSpinnerTemplate = contentChild(NgLoadingSpinnerTemplateDirective, { read: TemplateRef });
+	readonly loadingSpinnerTemplate = linkedSignal(() => this._loadingSpinnerTemplate());
+	private readonly _clearButtonTemplate = contentChild(NgClearButtonTemplateDirective, { read: TemplateRef });
+	readonly clearButtonTemplate = linkedSignal(() => this._clearButtonTemplate());
 	readonly ngOptions = contentChildren(NgOptionComponent, { descendants: true });
 	// view children queries
 	readonly dropdownPanel = viewChild(forwardRef(() => NgDropdownPanelComponent));
@@ -400,6 +420,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	private readonly _cd = inject(ChangeDetectorRef);
 	private readonly _console = inject(ConsoleService);
 	private readonly _destroyRef = inject(DestroyRef);
+	private readonly _interactivityChecker = inject(InteractivityChecker);
 	private readonly autoFocus = inject(new HostAttributeToken('autofocus'), { optional: true });
 	/** Overlay hosting the dropdown panel while open. Bound into the panel so it can request repositioning. */
 	protected dropdownOverlayRef: OverlayRef | null = null;
@@ -482,7 +503,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		if (this.appearance() !== 'outline') {
 			return;
 		}
-		const label = this.element.querySelector<HTMLElement>('.ng-select-container > .ng-value-container .ng-placeholder');
+		const label = this.element.querySelector<HTMLElement>('.ng-select-container > .ng-value-container > .ng-placeholder');
 		const width = label ? label.offsetWidth * 0.75 : 0;
 		if (width !== this.outlineNotchWidth()) {
 			this.outlineNotchWidth.set(width);
@@ -490,6 +511,8 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	}
 
 	private _focused: boolean;
+	private _toggleOnValueClick = false;
+	private _selectionTextOnValueMousedown: string | null = null;
 
 	/**
 	 * Gets whether the component currently owns focus.
@@ -660,6 +683,10 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 */
 	@HostListener('keydown', ['$event'])
 	handleKeyDown($event: KeyboardEvent) {
+		const target = $event.target as HTMLElement | null;
+		if (this.tabFocusOnOptionControls() && target?.closest?.('ng-dropdown-panel .ng-option, ng-dropdown-panel .ng-optgroup')) {
+			return;
+		}
 		const keyName = $event.key;
 		if (Object.values(KeyCode).includes(keyName as KeyCode)) {
 			if (this.keyDownFn()($event) === false) {
@@ -770,6 +797,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 * @since 3.0.0
 	 */
 	handleMousedown($event: MouseEvent) {
+		this._toggleOnValueClick = false;
 		if (this.disabled()) {
 			return;
 		}
@@ -780,14 +808,14 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		const target = $event.target as HTMLElement;
 
 		// Allow highlighting/copying the selected label when search is disabled.
-		// Skipping preventDefault + toggle lets the browser start a text selection.
-		// See https://github.com/ng-select/ng-select/issues/2669
+		// Skipping preventDefault lets the browser start a text selection; toggling is
+		// deferred to the click event so a plain click or tap still opens the dropdown.
+		// See https://github.com/ng-select/ng-select/issues/2669 and #2865
 		const onSelectedValue = !!target.closest?.('.ng-value');
 		const onValueIcon = target.classList.contains('ng-value-icon') || !!target.closest?.('.ng-value-icon');
 		if (!this.searchable() && onSelectedValue && !onValueIcon) {
-			if (!this._focused) {
-				this.focus();
-			}
+			this._toggleOnValueClick = true;
+			this._selectionTextOnValueMousedown = this._getSelectedTextInElement();
 			return;
 		}
 
@@ -820,6 +848,35 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		} else {
 			this.toggle();
 		}
+	}
+
+	/**
+	 * Toggles the dropdown after a plain click on a selected value of a non-searchable select,
+	 * skipping the toggle when the pointer gesture selected label text.
+	 */
+	protected handleValueClick() {
+		if (!this._toggleOnValueClick) {
+			return;
+		}
+		this._toggleOnValueClick = false;
+		const selectionTextOnMousedown = this._selectionTextOnValueMousedown;
+		this._selectionTextOnValueMousedown = null;
+		if (this.disabled()) {
+			return;
+		}
+		const selectedText = this._getSelectedTextInElement();
+		if (selectedText && selectedText !== selectionTextOnMousedown) {
+			return;
+		}
+		if (!this._focused) {
+			this.focus();
+		}
+		this.toggle();
+	}
+
+	private _getSelectedTextInElement(): string | null {
+		const selection = this._document.getSelection?.();
+		return selection && !selection.isCollapsed && this.element.contains(selection.anchorNode) ? selection.toString() : null;
 	}
 
 	/**
@@ -965,6 +1022,11 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		if (!this.isOpen() || this._manualOpen) {
 			return;
 		}
+		if (this._isInsideDropdown(this._document.activeElement)) {
+			// Restore focus to the combobox input before detaching the overlay so keyboard users
+			// activating a control inside an option (e.g. Enter on a button) don't lose focus to <body>.
+			this.focus();
+		}
 		this.isOpen.set(false);
 		this._isComposing = false;
 		if (!this._editableSearchTermActive()) {
@@ -1071,9 +1133,16 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	/**
 	 * Creates and selects an option from the current search term.
 	 *
+	 * Does nothing while the select is disabled or readonly. When `addTag` returns a promise that
+	 * resolves after the select became disabled, the resolved tag is not selected.
+	 *
 	 * @since 3.0.0
 	 */
 	selectTag() {
+		if (this.disabled()) {
+			return;
+		}
+
 		let tag;
 		if (isFunction(this.addTag())) {
 			tag = (<AddTagFn>this.addTag())(this.searchTerm);
@@ -1081,11 +1150,19 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 			tag = this._primitive ? this.searchTerm : { [this.bindLabel()]: this.searchTerm };
 		}
 
-		const handleTag = (item) => (this.typeahead()?.observed || !this.isOpen() ? this.itemsList.mapItem(item, null) : this.itemsList.addItem(item));
+		const handleTag = (item) => {
+			if (this.disabled()) {
+				return;
+			}
+
+			const option = this.typeahead()?.observed || !this.isOpen() ? this.itemsList.mapItem(item, null) : this.itemsList.addItem(item);
+			this.select(option);
+		};
+
 		if (isPromise(tag)) {
-			tag.then((item) => this.select(handleTag(item))).catch(() => {});
+			tag.then(handleTag).catch(() => {});
 		} else if (tag) {
-			this.select(handleTag(tag));
+			handleTag(tag);
 		}
 	}
 
@@ -1110,14 +1187,15 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		}
 	}
 
-	trackByOption = (index: number, item: NgOption) => {
+	trackByOption = (_index: number, item: NgOption) => {
 		if (this.trackByFn()) {
 			return this.trackByFn()(item.value);
 		}
 
-		// Track by position: options are re-created on every items change, so identity tracking
-		// would replace the option DOM between mousedown and click (#2551).
-		return index;
+		// Track by option identity (value for unique items, stable token for groups,
+		// option instance for duplicates/unmatched items): preserves DOM across immutable
+		// items rebuilds (#2551) without recycling one item's view for another (#2909).
+		return this.itemsList.getTrackKey(item);
 	};
 
 	/**
@@ -1225,6 +1303,9 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 * @since 3.0.0
 	 */
 	onInputBlur($event: FocusEvent) {
+		if (this._isInsideDropdown($event.relatedTarget as Node | null)) {
+			return;
+		}
 		this.element.classList.remove('ng-select-focused');
 		this.blurEvent.emit($event);
 		if (!this.isOpen() && !this.disabled()) {
@@ -1723,6 +1804,114 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	}
 
 	/**
+	 * Handles keyboard navigation when focus is on a focusable control inside an option (#2284).
+	 *
+	 * @param $event - The DOM keyboard event from the dropdown panel.
+	 */
+	protected handleDropdownKeyDown($event: KeyboardEvent) {
+		if (!this.tabFocusOnOptionControls()) {
+			return;
+		}
+		const target = $event.target as HTMLElement | null;
+		const optionEl = target?.closest?.<HTMLElement>('.ng-option, .ng-optgroup');
+		if (!optionEl) {
+			return;
+		}
+
+		switch ($event.key) {
+			case KeyCode.Tab: {
+				const tabbable = this._getTabbableElements(optionEl);
+				const currentIndex = tabbable.indexOf(target);
+				if (currentIndex === -1) {
+					return;
+				}
+				if ($event.shiftKey) {
+					$event.preventDefault();
+					if (currentIndex > 0) {
+						tabbable[currentIndex - 1].focus();
+					} else {
+						this.focus();
+					}
+				} else if (currentIndex < tabbable.length - 1) {
+					$event.preventDefault();
+					tabbable[currentIndex + 1].focus();
+				} else {
+					// Restore focus to the combobox input before Tab's default action so focus
+					// moves to the next control after <ng-select> rather than the end of <body>.
+					this.focus();
+					this.close();
+				}
+				break;
+			}
+			case KeyCode.Esc:
+				if (!this.isOpen() || this._manualOpen) {
+					return;
+				}
+				this.focus();
+				this.close();
+				$event.preventDefault();
+				break;
+			case KeyCode.ArrowDown:
+				if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+					return;
+				}
+				this.focus();
+				this._handleArrowDown($event);
+				break;
+			case KeyCode.ArrowUp:
+				if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+					return;
+				}
+				this.focus();
+				this._handleArrowUp($event);
+				break;
+		}
+	}
+
+	/**
+	 * Completes blur handling when focus leaves a dropdown control for an element outside
+	 * both the select host and the dropdown overlay (#2284).
+	 */
+	protected handleDropdownFocusOut($event: FocusEvent) {
+		const nextTarget = $event.relatedTarget as Node | null;
+		if (nextTarget && (this.element.contains(nextTarget) || this._isInsideDropdown(nextTarget))) {
+			return;
+		}
+		if (this._focused) {
+			this.onInputBlur($event);
+		}
+	}
+
+	/**
+	 * Determines whether a DOM node is inside the open dropdown overlay.
+	 */
+	private _isInsideDropdown(node: Node | null): boolean {
+		return !!node && !!this.dropdownOverlayRef?.overlayElement?.contains(node);
+	}
+
+	/**
+	 * Returns tabbable descendants inside a dropdown option container.
+	 */
+	private _getTabbableElements(container: HTMLElement): HTMLElement[] {
+		return Array.from(container.querySelectorAll<HTMLElement>('*')).filter(
+			(el) => this._interactivityChecker.isFocusable(el) && this._interactivityChecker.isTabbable(el),
+		);
+	}
+
+	/**
+	 * Returns tabbable controls inside the currently marked option, if any.
+	 */
+	private _getMarkedOptionTabbableElements(): HTMLElement[] {
+		const markedItem = this.itemsList.markedItem;
+		const overlayEl = this.dropdownOverlayRef?.overlayElement;
+		if (!markedItem?.htmlId || !overlayEl) {
+			return [];
+		}
+		const optionEl = overlayEl.querySelector<HTMLElement>(`[id="${markedItem.htmlId}"]`);
+		return optionEl ? this._getTabbableElements(optionEl) : [];
+	}
+
+	/**
 	 * Handles Tab selection, clear-control focus, and close behavior.
 	 *
 	 * @param $event - The DOM event to process.
@@ -1750,6 +1939,14 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 				this.close();
 			}
 		} else {
+			if (this.tabFocusOnOptionControls() && !$event.shiftKey) {
+				const tabbable = this._getMarkedOptionTabbableElements();
+				if (tabbable.length > 0) {
+					tabbable[0].focus();
+					$event.preventDefault();
+					return;
+				}
+			}
 			this.close();
 		}
 	}

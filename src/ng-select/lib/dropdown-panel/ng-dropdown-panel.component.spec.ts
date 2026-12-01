@@ -23,6 +23,7 @@ function createItems(count: number): NgOption[] {
 }
 
 interface FakeOverlayRef {
+	overlayElement: HTMLElement;
 	updatePosition: ReturnType<typeof vi.fn>;
 	updateSize: ReturnType<typeof vi.fn>;
 	getConfig: () => { positionStrategy: unknown };
@@ -30,6 +31,7 @@ interface FakeOverlayRef {
 
 function createFakeOverlayRef(positionStrategy: unknown = null): FakeOverlayRef {
 	return {
+		overlayElement: document.createElement('div'),
 		updatePosition: vi.fn(),
 		updateSize: vi.fn(),
 		getConfig: () => ({ positionStrategy }),
@@ -1020,13 +1022,13 @@ describe('NgDropdownPanelComponent', () => {
 	});
 
 	describe('select resize', () => {
-		it('should sync the overlay size and position with the select width', async () => {
+		it('should sync the overlay width custom property and position with the select width', async () => {
 			const overlayRef = createFakeOverlayRef();
 			createFixture((host) => host.overlayRef.set(overlayRef as unknown as OverlayRef));
 			await flushAsync();
 
 			selectHostElement().style.width = '300px';
-			await vi.waitFor(() => expect(overlayRef.updateSize).toHaveBeenCalledWith({ width: 300 }));
+			await vi.waitFor(() => expect(overlayRef.overlayElement.style.getPropertyValue('--ng-select-width')).toBe('300px'));
 			expect(overlayRef.updatePosition).toHaveBeenCalled();
 		});
 
