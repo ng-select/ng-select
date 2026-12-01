@@ -1,10 +1,127 @@
-import { ComponentFixture } from '@angular/core/testing';
+import { NgTemplateOutlet } from '@angular/common';
+import { AfterViewInit, ChangeDetectionStrategy, Component, contentChild, Directive, input, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getNgSelectElement, selectOption, tickAndDetectChanges, triggerKeyDownEvent } from '../../testing/helpers';
+import { NgLabelTemplateDirective, NgOptionTemplateDirective } from '../directives/ng-templates.directive';
 import { KeyCode } from '../types/ng-select.types';
+import { NgSelectComponent } from './ng-select.component';
 
 import { createEvent, createTestingModule, NgSelectTestComponent } from '../../testing/ng-select-test-fixtures';
+
+@Component({
+	selector: 'ng-test-autocompleter-host',
+	template: `
+		<ng-select [items]="items()" [typeahead]="typeahead" bindLabel="name">
+			<ng-template ng-option-tmp let-item="item">
+				<ng-container [ngTemplateOutlet]="optionTemplate()" [ngTemplateOutletContext]="{ item }"></ng-container>
+			</ng-template>
+		</ng-select>
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [NgSelectComponent, NgOptionTemplateDirective, NgTemplateOutlet],
+})
+class AutocompleterHostComponent {
+	readonly optionTemplate = input.required<TemplateRef<{ item: { id: number; name: string } }>>();
+	readonly select = viewChild.required(NgSelectComponent);
+	readonly typeahead = new Subject<string>();
+	readonly items = signal([
+		{ id: 1, name: 'Alpha' },
+		{ id: 2, name: 'Beta' },
+		{ id: 3, name: 'Gamma' },
+	]);
+}
+
+@Component({
+	selector: 'ng-test-option-label-init',
+	template: `<span class="init-option">{{ initialName }}</span>`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class OptionLabelInitComponent implements OnInit {
+	readonly item = input.required<{ id: number; name: string }>();
+	initialName = '';
+
+	ngOnInit(): void {
+		this.initialName = this.item().name;
+	}
+}
+
+@Component({
+	template: `
+		<ng-template #optionTpl let-item="item">
+			<span class="forwarded-option">{{ item.name }}</span>
+			<ng-test-option-label-init [item]="item" />
+		</ng-template>
+		<ng-test-autocompleter-host #host [optionTemplate]="optionTpl" />
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [AutocompleterHostComponent, OptionLabelInitComponent],
+})
+class ForwardedOptionTemplateHostComponent {
+	readonly host = viewChild.required<AutocompleterHostComponent>('host');
+}
+
+@Directive({ selector: '[ngTestCustomLabel]', standalone: true })
+class CustomLabelOverrideDirective {}
+
+@Directive({ selector: '[ngTestCustomOption]', standalone: true })
+class CustomOptionOverrideDirective {}
+
+@Component({
+	selector: 'ng-test-template-override-wrapper',
+	template: `
+		<ng-select [items]="items()" bindLabel="name" [(ngModel)]="selected">
+			<ng-template ng-label-tmp let-item="item">
+				<span class="default-wrapper-label">Default label: {{ item.name }}</span>
+			</ng-template>
+			<ng-template ng-option-tmp let-item="item">
+				<span class="default-wrapper-option">Default option: {{ item.name }}</span>
+			</ng-template>
+		</ng-select>
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [FormsModule, NgSelectComponent, NgLabelTemplateDirective, NgOptionTemplateDirective],
+})
+class TemplateOverrideWrapperComponent implements AfterViewInit {
+	readonly select = viewChild.required(NgSelectComponent);
+	readonly customLabel = contentChild(CustomLabelOverrideDirective, { read: TemplateRef });
+	readonly customOption = contentChild(CustomOptionOverrideDirective, { read: TemplateRef });
+	readonly items = signal([
+		{ id: 1, name: 'New York' },
+		{ id: 2, name: 'London' },
+	]);
+	selected: { id: number; name: string } | null = { id: 1, name: 'New York' };
+
+	ngAfterViewInit(): void {
+		if (this.customLabel()) {
+			this.select().labelTemplate.set(this.customLabel());
+		}
+		if (this.customOption()) {
+			this.select().optionTemplate.set(this.customOption());
+		}
+	}
+}
+
+@Component({
+	template: `
+		<ng-test-template-override-wrapper #wrapper>
+			<ng-template ngTestCustomLabel let-item="item">
+				<span class="override-label">Custom label: {{ item.name }}</span>
+			</ng-template>
+			<ng-template ngTestCustomOption let-item="item">
+				<span class="override-option">Custom option: {{ item.name }}</span>
+			</ng-template>
+		</ng-test-template-override-wrapper>
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [TemplateOverrideWrapperComponent, CustomLabelOverrideDirective, CustomOptionOverrideDirective],
+})
+class TemplateOverrideHostComponent {
+	readonly wrapper = viewChild.required<TemplateOverrideWrapperComponent>('wrapper');
+}
 
 describe('NgSelectComponent', () => {
 	describe('Appearance', () => {
@@ -393,17 +510,87 @@ describe('NgSelectComponent', () => {
 		it('should display ng-placeholder template', async () => {
 			const fixture = createTestingModule(
 				NgSelectTestComponent,
-				`<ng-select [(ngModel)]="selectedCity">
+				`<ng-select [(ngModel)]="selectedCity" placeholder="default placeholder">
 					<ng-template ng-placeholder-tmp>
 						<div class="placeholder-template">Select your city</div>
 					</ng-template>
-                </ng-select>`,
+				</ng-select>`,
 			);
 
 			fixture.componentInstance.selectedCity = undefined;
 			await tickAndDetectChanges(fixture);
-			expect(fixture.debugElement.query(By.css('.placeholder-template')).nativeElement.innerHTML).toBe('Select your city');
+			const placeholder = fixture.debugElement.query(By.css('.ng-placeholder'));
+			expect(placeholder).toBeTruthy();
+			expect(placeholder.query(By.css('.placeholder-template')).nativeElement.innerHTML).toBe('Select your city');
+			expect(placeholder.nativeElement.textContent.trim()).toBe('Select your city');
+		});
+
+		it('should hide ng-placeholder template while typing', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+					<ng-template ng-placeholder-tmp>
+						<div class="placeholder-template">Select your city</div>
+					</ng-template>
+				</ng-select>`,
+			);
+
+			await tickAndDetectChanges(fixture);
+			const placeholder: HTMLElement = fixture.nativeElement.querySelector('.ng-placeholder');
+			expect(placeholder.querySelector('.placeholder-template')).toBeTruthy();
+			expect(getComputedStyle(placeholder).display).not.toBe('none');
+
+			fixture.componentInstance.select().filter('vil');
+			await tickAndDetectChanges(fixture);
+			expect(getComputedStyle(placeholder).display).toBe('none');
+
+			fixture.componentInstance.select().filter('');
+			await tickAndDetectChanges(fixture);
+			expect(getComputedStyle(placeholder).display).not.toBe('none');
+		});
+
+		it('should remove ng-placeholder template when an item is selected and fixedPlaceholder is false', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities" bindLabel="name" [fixedPlaceholder]="false" [(ngModel)]="selectedCity">
+					<ng-template ng-placeholder-tmp>
+						<div class="placeholder-template">Select your city</div>
+					</ng-template>
+				</ng-select>`,
+			);
+
+			await tickAndDetectChanges(fixture);
+			expect(fixture.debugElement.query(By.css('.placeholder-template'))).toBeTruthy();
+
+			fixture.componentInstance.selectedCity = fixture.componentInstance.cities[0];
+			await tickAndDetectChanges(fixture);
+			await tickAndDetectChanges(fixture);
+			expect(fixture.debugElement.query(By.css('.placeholder-template'))).toBeFalsy();
 			expect(fixture.debugElement.query(By.css('.ng-placeholder'))).toBeFalsy();
+
+			fixture.componentInstance.select().handleClearClick();
+			await tickAndDetectChanges(fixture);
+			await tickAndDetectChanges(fixture);
+			expect(fixture.debugElement.query(By.css('.placeholder-template'))).toBeTruthy();
+		});
+
+		it('should keep ng-placeholder template wrapped in .ng-placeholder when an item is selected', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+					<ng-template ng-placeholder-tmp>
+						<div class="placeholder-template">Select your city</div>
+					</ng-template>
+				</ng-select>`,
+			);
+
+			fixture.componentInstance.selectedCity = fixture.componentInstance.cities[0];
+			await tickAndDetectChanges(fixture);
+			await tickAndDetectChanges(fixture);
+
+			const container: HTMLElement = fixture.nativeElement.querySelector('.ng-select-container');
+			expect(container.classList.contains('ng-has-value')).toBe(true);
+			expect(container.querySelector('.ng-value-container > .ng-placeholder .placeholder-template')).toBeTruthy();
 		});
 
 		it('should display ng-placeholder if an item is selected', async () => {
@@ -479,6 +666,69 @@ describe('NgSelectComponent', () => {
 
 			items = fixture.componentInstance.select().itemsList.items;
 			expect(items[0].label).toBe('worked');
+		});
+
+		it('should update forwarded ng-option-tmp rows in OnPush hosts when items change (#2909)', async () => {
+			const fixture = TestBed.configureTestingModule({
+				imports: [ForwardedOptionTemplateHostComponent],
+			}).createComponent(ForwardedOptionTemplateHostComponent);
+			fixture.detectChanges();
+
+			const host = fixture.componentInstance.host();
+			const select = host.select();
+			select.open();
+			await tickAndDetectChanges(fixture);
+
+			const readForwarded = () => Array.from(document.querySelectorAll<HTMLElement>('.ng-dropdown-panel .forwarded-option')).map((el) => el.textContent.trim());
+			const readInit = () => Array.from(document.querySelectorAll<HTMLElement>('.ng-dropdown-panel .init-option')).map((el) => el.textContent.trim());
+			expect(readForwarded()).toEqual(['Alpha', 'Beta', 'Gamma']);
+			expect(readInit()).toEqual(['Alpha', 'Beta', 'Gamma']);
+
+			const [alpha, , gamma] = host.items();
+			host.items.set([alpha, gamma]);
+			await tickAndDetectChanges(fixture);
+
+			expect(readForwarded()).toEqual(['Alpha', 'Gamma']);
+			expect(readInit()).toEqual(['Alpha', 'Gamma']);
+
+			// Freshly created server objects with updated data must also re-render
+			host.items.set([
+				{ id: 1, name: 'Alpha' },
+				{ id: 3, name: 'Gamma Updated' },
+			]);
+			await tickAndDetectChanges(fixture);
+
+			expect(readForwarded()).toEqual(['Alpha', 'Gamma Updated']);
+			expect(readInit()).toEqual(['Alpha', 'Gamma Updated']);
+		});
+
+		it('should allow wrapper components to override templates via signal set() (#2748)', async () => {
+			const fixture = TestBed.configureTestingModule({
+				imports: [TemplateOverrideHostComponent],
+			}).createComponent(TemplateOverrideHostComponent);
+			fixture.detectChanges();
+			await tickAndDetectChanges(fixture);
+
+			const select = fixture.componentInstance.wrapper().select();
+			const labelEl: HTMLElement = fixture.nativeElement.querySelector('.override-label');
+			expect(labelEl).toBeTruthy();
+			expect(labelEl.textContent.trim()).toBe('Custom label: New York');
+			expect(fixture.nativeElement.querySelector('.default-wrapper-label')).toBeNull();
+
+			select.open();
+			await tickAndDetectChanges(fixture);
+
+			const optionEls = Array.from(document.querySelectorAll<HTMLElement>('.ng-dropdown-panel .override-option'));
+			expect(optionEls.map((el) => el.textContent.trim())).toEqual(['Custom option: New York', 'Custom option: London']);
+			expect(document.querySelector('.ng-dropdown-panel .default-wrapper-option')).toBeNull();
+
+			// Clearing the override falls back to ng-select's built-in default template
+			select.optionTemplate.set(undefined);
+			await tickAndDetectChanges(fixture);
+
+			expect(document.querySelector('.ng-dropdown-panel .override-option')).toBeNull();
+			const defaultOptionEls = Array.from(document.querySelectorAll<HTMLElement>('.ng-dropdown-panel .ng-option-label'));
+			expect(defaultOptionEls.map((el) => el.textContent.trim())).toEqual(['New York', 'London']);
 		});
 
 		it('should update ng-option value after async change (delayed)', async () => {

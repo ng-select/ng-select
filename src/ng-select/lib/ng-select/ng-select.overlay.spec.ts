@@ -479,13 +479,13 @@ describe('NgSelectComponent', () => {
 					await openSelect(select, fixture);
 
 					const overlayRef = select.dropdownPanel().overlayRef();
-					const updateSizeSpy = vi.spyOn(overlayRef, 'updateSize');
 					const updatePositionSpy = vi.spyOn(overlayRef, 'updatePosition');
 
+					select.element.style.width = '260px';
 					observerCallback();
 					await tickAndDetectChanges(fixture);
 
-					expect(updateSizeSpy).toHaveBeenCalled();
+					expect(overlayRef.overlayElement.style.getPropertyValue('--ng-select-width')).toBe('260px');
 					expect(updatePositionSpy).toHaveBeenCalled();
 				});
 
@@ -1204,7 +1204,7 @@ describe('NgSelectComponent', () => {
 			await tickAndDetectChanges(fixture);
 		});
 
-		it('should size the overlay pane to match the select width', async () => {
+		it('should match the select width by default via --ng-select-width without locking the overlay pane (#2866)', async () => {
 			const fixture = createTestingModule(
 				NgSelectTestComponent,
 				`
@@ -1215,10 +1215,54 @@ describe('NgSelectComponent', () => {
                     </ng-select>
                 </div>`,
 			);
+			fixture.componentInstance.cities = [{ id: 1, name: 'An exceptionally long dropdown option label that exceeds two hundred pixels' }];
+			await tickAndDetectChanges(fixture);
 
 			await openSelect(fixture.componentInstance.select(), fixture);
 			const pane = <HTMLElement>document.querySelector('.cdk-overlay-pane');
-			expect(pane.style.width).toBe('200px');
+			const panel = <HTMLElement>document.querySelector('.ng-dropdown-panel');
+			expect(pane.style.getPropertyValue('--ng-select-width')).toBe('200px');
+			expect(pane.style.width).toBe('');
+			expect(pane.style.minWidth).toBe('');
+			expect(Math.round(panel.getBoundingClientRect().width)).toBe(200);
+		});
+
+		it('should allow consumer CSS to override dropdown panel width and shrink back after filtering (#2866)', async () => {
+			const style = document.createElement('style');
+			style.textContent = '.auto-width-panel.ng-dropdown-panel { width: auto; min-width: var(--ng-select-width); }';
+			// Insert at start of <head> to prove consumer stylesheets win over component styles
+			document.head.prepend(style);
+
+			try {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`
+                    <div style="width: 100px">
+                        <ng-select [items]="cities"
+                                bindLabel="name"
+                                panelClass="auto-width-panel"
+                                [(ngModel)]="selectedCity">
+                        </ng-select>
+                    </div>`,
+				);
+				fixture.componentInstance.cities = [
+					{ id: 1, name: 'Short' },
+					{ id: 2, name: 'An exceptionally long dropdown option label that exceeds one hundred pixels' },
+				];
+				await tickAndDetectChanges(fixture);
+
+				const select = fixture.componentInstance.select();
+				await openSelect(select, fixture);
+				const panel = <HTMLElement>document.querySelector('.ng-dropdown-panel');
+				const expandedWidth = panel.getBoundingClientRect().width;
+				expect(expandedWidth).toBeGreaterThan(100);
+
+				select.filter('Short');
+				await tickAndDetectChanges(fixture);
+				expect(Math.round(panel.getBoundingClientRect().width)).toBe(100);
+			} finally {
+				style.remove();
+			}
 		});
 
 		it('should pass static classes into dropdown panel', async () => {

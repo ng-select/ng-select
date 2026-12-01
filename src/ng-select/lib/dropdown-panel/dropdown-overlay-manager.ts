@@ -69,7 +69,10 @@ export class DropdownOverlayManager {
 		this.positionStrategy.withPositions([...(DROPDOWN_POSITIONS[request.position] ?? DROPDOWN_POSITIONS.auto)]);
 		// Direction is snapshotted per open, matching the previous appendTo behavior.
 		overlayRef.setDirection(this.document.documentElement?.dir === 'rtl' ? 'rtl' : 'ltr');
-		overlayRef.updateSize({ width: request.origin.getBoundingClientRect().width });
+		// Expose the select width as a CSS custom property rather than an inline width/min-width
+		// on the overlay pane so .ng-dropdown-panel matches the select by default while remaining
+		// overridable in CSS (e.g. width: auto) without !important (#2866).
+		overlayRef.overlayElement?.style.setProperty('--ng-select-width', `${request.origin.getBoundingClientRect().width}px`);
 		// The parent binds this reference into the portal content, so publish it before attachment.
 		request.beforeAttach?.(overlayRef);
 

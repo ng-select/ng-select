@@ -1,16 +1,18 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
 <div
 	#selectContainer
 	(mousedown)="handleMousedown($event)"
+	(click)="handleValueClick()"
 	[class.ng-appearance-outline]="appearance() === 'outline'"
 	[class.ng-appearance-fill]="appearance() === 'fill'"
 	[class.ng-has-value]="hasValue"
 	class="ng-select-container">
 	<div class="ng-value-container">
 		@if ((selectedItems.length === 0 && !searchTerm) || (fixedPlaceholder() ?? config.fixedPlaceholder)) {
-			<ng-template #defaultPlaceholderTemplate>
-				<div class="ng-placeholder">{{ placeholder() ?? config.placeholder }}</div>
-			</ng-template>
-			<ng-template [ngTemplateOutlet]="placeholderTemplate() || defaultPlaceholderTemplate"> </ng-template>
+			<div class="ng-placeholder">
+				<ng-template #defaultPlaceholderTemplate>{{ placeholder() ?? config.placeholder }}</ng-template>
+				<ng-template [ngTemplateOutlet]="placeholderTemplate() || defaultPlaceholderTemplate"></ng-template>
+			</div>
 		}
 
 		@if ((!multiLabelTemplate() || !multiple()) && selectedItems.length > 0) {
@@ -106,6 +108,8 @@
 <ng-template #dropdownTemplate>
 	<ng-dropdown-panel
 		class="ng-dropdown-panel"
+		(keydown)="handleDropdownKeyDown($event)"
+		(focusout)="handleDropdownFocusOut($event)"
 		[virtualScroll]="dropdownVirtualScroll()"
 		[bufferAmount]="bufferAmount()"
 		[position]="dropdownPosition()"
@@ -159,10 +163,12 @@
 				<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus, @angular-eslint/template/mouse-events-have-key-events -->
 				<div
 					class="ng-option"
-					[class.ng-option-marked]="!itemsList.markedItem"
+					[class.ng-option-marked]="!itemsList.markedItem && !disabled()"
+					[class.ng-option-disabled]="disabled()"
 					(mouseover)="itemsList.unmarkItem()"
 					role="option"
 					[attr.aria-selected]="false"
+					[attr.aria-disabled]="disabled() || null"
 					(click)="selectTag()">
 					<ng-template #defaultTagTemplate>
 						<span

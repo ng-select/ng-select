@@ -136,7 +136,7 @@ $ng-select-dropdown-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !default;
 				font-size: 14px;
 				color: var(--ng-select-primary-text, #{$ng-select-primary-text});
 			}
-			.ng-placeholder {
+			> .ng-placeholder {
 				font-size: 14px;
 				color: var(--ng-select-placeholder, #{$ng-select-placeholder});
 			}
@@ -178,7 +178,7 @@ $ng-select-dropdown-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !default;
 			@include rtl {
 				padding-right: 5px;
 				padding-left: 11px;
-				.ng-value-container .ng-placeholder {
+				.ng-value-container > .ng-placeholder {
 					margin-left: 0;
 					margin-right: 6px;
 				}
@@ -218,7 +218,7 @@ $ng-select-dropdown-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !default;
 						padding: 0 5px;
 					}
 				}
-				.ng-placeholder {
+				> .ng-placeholder {
 					top: 50%;
 					height: 20px;
 					margin-top: -10px;
