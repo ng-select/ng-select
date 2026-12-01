@@ -248,6 +248,12 @@
 	}
 }
 
+// Zero-specificity default width so consumer CSS (e.g. .ng-dropdown-panel { width: auto; })
+// overrides it cleanly even when loaded before Angular injects component styles (#2866).
+:where(.ng-dropdown-panel) {
+	width: var(--ng-select-width, 100%);
+}
+
 .ng-dropdown-panel {
 	box-sizing: border-box;
 	// The panel renders in-flow inside the CDK overlay pane: the pane (or the native
@@ -255,7 +261,6 @@
 	// panel still create the gap/overlap against the select they were designed for
 	position: relative;
 	opacity: 0;
-	width: 100%;
 	-webkit-overflow-scrolling: touch;
 
 	.ng-dropdown-panel-items {
