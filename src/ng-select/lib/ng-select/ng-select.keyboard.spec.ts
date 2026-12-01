@@ -2,7 +2,7 @@ import { SIGNAL } from '@angular/core/primitives/signals';
 import { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getNgSelectElement, selectOption, tickAndDetectChanges, triggerKeyDownEvent } from '../../testing/helpers';
+import { getNgSelectElement, getNgSelectNativeElement, selectOption, tickAndDetectChanges, triggerKeyDownEvent } from '../../testing/helpers';
 import { advanceDebounce, disableDebounceFakeTimers, enableDebounceFakeTimers, openSelect } from '../../testing/timer-helpers';
 import { NgSelectConfig } from '../services/config.service';
 import { KeyCode, NgOption } from '../types/ng-select.types';
@@ -707,6 +707,255 @@ describe('NgSelectComponent', () => {
 			const focusOnClear = vi.spyOn(select, 'focusOnClear').mockReturnValue(undefined);
 			triggerKeyDownEvent(getNgSelectElement(fixture), KeyCode.Tab);
 			expect(focusOnClear).toHaveBeenCalled();
+		});
+	});
+
+	describe('Keyboard events (header/footer focus)', () => {
+		function headerFooterFixture(enabled = true, selectOnTab = false) {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities"
+					bindLabel="name"
+					[selectOnTab]="${selectOnTab}"
+					[tabFocusOnHeaderFooter]="${enabled}"
+					(focus)="onFocus($event)"
+					(blur)="onBlur($event)"
+					[(ngModel)]="selectedCity">
+					<ng-template ng-header-tmp>
+						<button type="button" class="header-btn">Header</button>
+						<button type="button" class="hidden-btn" disabled>Disabled</button>
+					</ng-template>
+					<ng-template ng-footer-tmp>
+						<span>Not focusable</span>
+						<button type="button" class="footer-btn">Footer</button>
+					</ng-template>
+				</ng-select>`,
+			);
+			const select = fixture.componentInstance.select();
+			const input = select.searchInput().nativeElement;
+			// Scope to this select's panel: overlays from earlier specs may still be in the document.
+			const panelButton = (cls: string) =>
+				document.getElementById(select.dropdownId)?.closest('ng-dropdown-panel')?.querySelector<HTMLButtonElement>(`.${cls}`);
+			return { fixture, select, input, panelButton };
+		}
+
+		function pressKey(target: HTMLElement, key: string, shiftKey = false): KeyboardEvent {
+			const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true });
+			target.dispatchEvent(event);
+			return event;
+		}
+
+		async function openWithFocus(fixture: ComponentFixture<NgSelectTestComponent>, select: NgSelectComponent, input: HTMLInputElement) {
+			input.focus();
+			await openSelect(select, fixture);
+		}
+
+		it('should move focus from the input to the first header control on Tab', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+
+			const event = pressKey(input, KeyCode.Tab);
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(panelButton('header-btn'));
+			expect(select.isOpen()).toBe(true);
+		});
+
+		it('should keep the select focused without emitting blur when focus moves into the panel', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			const onBlur = vi.spyOn(fixture.componentInstance, 'onBlur');
+			await openWithFocus(fixture, select, input);
+
+			pressKey(input, KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			expect(onBlur).not.toHaveBeenCalled();
+			expect(getNgSelectNativeElement(fixture).classList).toContain('ng-select-focused');
+		});
+
+		it('should skip disabled and non-focusable content and cycle header to footer', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			pressKey(input, KeyCode.Tab);
+
+			const event = pressKey(panelButton('header-btn'), KeyCode.Tab);
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(panelButton('footer-btn'));
+		});
+
+		it('should return to the input on Shift+Tab from the first control and keep the dropdown open', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			pressKey(input, KeyCode.Tab);
+			pressKey(panelButton('header-btn'), KeyCode.Tab);
+
+			pressKey(panelButton('footer-btn'), KeyCode.Tab, true);
+			expect(document.activeElement).toBe(panelButton('header-btn'));
+
+			pressKey(panelButton('header-btn'), KeyCode.Tab, true);
+			expect(document.activeElement).toBe(input);
+			expect(select.isOpen()).toBe(true);
+		});
+
+		it('should close the dropdown and hand Tab back to the input from the last control', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			pressKey(input, KeyCode.Tab);
+			pressKey(panelButton('header-btn'), KeyCode.Tab);
+
+			const event = pressKey(panelButton('footer-btn'), KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			// Default action stays so the browser moves on to the control after <ng-select>.
+			expect(event.defaultPrevented).toBe(false);
+			expect(select.isOpen()).toBe(false);
+			expect(document.activeElement).toBe(input);
+		});
+
+		it('should close the dropdown and return to the input on Escape from a panel control', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			pressKey(input, KeyCode.Tab);
+
+			const event = pressKey(panelButton('header-btn'), KeyCode.Esc);
+			await tickAndDetectChanges(fixture);
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(select.isOpen()).toBe(false);
+			expect(document.activeElement).toBe(input);
+		});
+
+		it('should return focus to the input when the dropdown closes while a panel control is focused', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			pressKey(input, KeyCode.Tab);
+
+			select.close();
+			await tickAndDetectChanges(fixture);
+
+			expect(document.activeElement).toBe(input);
+		});
+
+		it('should emit blur when focus leaves a panel control for outside the select', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			const onBlur = vi.spyOn(fixture.componentInstance, 'onBlur');
+			const outside = document.createElement('button');
+			document.body.appendChild(outside);
+			try {
+				await openWithFocus(fixture, select, input);
+				pressKey(input, KeyCode.Tab);
+
+				outside.focus();
+				await tickAndDetectChanges(fixture);
+
+				expect(onBlur).toHaveBeenCalledTimes(1);
+				expect(getNgSelectNativeElement(fixture).classList).not.toContain('ng-select-focused');
+			} finally {
+				outside.remove();
+			}
+		});
+
+		it('should still select the marked item on Tab when [selectOnTab]="true"', async () => {
+			const { fixture, select, input } = headerFooterFixture(true, true);
+			await openWithFocus(fixture, select, input);
+
+			pressKey(input, KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			expect(select.selectedItems).toEqual([expect.objectContaining({ value: fixture.componentInstance.cities[0] })]);
+			expect(document.activeElement).toBe(input);
+		});
+
+		it('should close the dropdown on Tab without moving focus when [tabFocusOnHeaderFooter]="false"', async () => {
+			const { fixture, select, input } = headerFooterFixture(false);
+			await openWithFocus(fixture, select, input);
+
+			const event = pressKey(input, KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			expect(event.defaultPrevented).toBe(false);
+			expect(select.isOpen()).toBe(false);
+		});
+
+		it('should not act on keys a nested widget already handled', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			pressKey(input, KeyCode.Tab);
+			panelButton('header-btn').addEventListener('keydown', (e) => e.preventDefault());
+
+			pressKey(panelButton('header-btn'), KeyCode.Esc);
+			await tickAndDetectChanges(fixture);
+
+			expect(select.isOpen()).toBe(true);
+			expect(document.activeElement).toBe(panelButton('header-btn'));
+		});
+
+		it('should close and return to the input on Tab from a focused element outside the tab order', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			const untabbable = document.createElement('span');
+			untabbable.tabIndex = -1;
+			panelButton('header-btn').after(untabbable);
+			untabbable.focus();
+
+			pressKey(untabbable, KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			expect(select.isOpen()).toBe(false);
+			expect(document.activeElement).toBe(input);
+		});
+
+		it('should return to the input and move the marked option on arrow keys', async () => {
+			const { fixture, select, input, panelButton } = headerFooterFixture();
+			await openWithFocus(fixture, select, input);
+			const marked = select.itemsList.markedIndex;
+			pressKey(input, KeyCode.Tab);
+
+			const event = pressKey(panelButton('header-btn'), KeyCode.ArrowDown);
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(input);
+			expect(select.itemsList.markedIndex).toBe(marked + 1);
+		});
+
+		it('should close the dropdown on Tab when the header/footer has no tabbable content', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities" bindLabel="name" [selectOnTab]="false" [tabFocusOnHeaderFooter]="true" [(ngModel)]="selectedCity">
+					<ng-template ng-footer-tmp><span>Static footer</span></ng-template>
+				</ng-select>`,
+			);
+			const select = fixture.componentInstance.select();
+			const input = select.searchInput().nativeElement;
+			await openWithFocus(fixture, select, input);
+
+			const event = pressKey(input, KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			expect(event.defaultPrevented).toBe(false);
+			expect(select.isOpen()).toBe(false);
+		});
+
+		it('should pick up the global NgSelectConfig default', async () => {
+			expect(new NgSelectConfig().tabFocusOnHeaderFooter).toBe(false);
+
+			const config = new NgSelectConfig();
+			config.tabFocusOnHeaderFooter = true;
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities" bindLabel="name" [selectOnTab]="false" [(ngModel)]="selectedCity">
+					<ng-template ng-footer-tmp><button type="button" class="footer-btn">Footer</button></ng-template>
+				</ng-select>`,
+				config,
+			);
+			const select = fixture.componentInstance.select();
+			const input = select.searchInput().nativeElement;
+			await openWithFocus(fixture, select, input);
+
+			pressKey(input, KeyCode.Tab);
+
+			expect(document.activeElement?.classList).toContain('footer-btn');
 		});
 	});
 
