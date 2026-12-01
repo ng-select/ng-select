@@ -71,6 +71,7 @@ export const contributors: Contributor[] = [
 	{ login: 'cmgchess', id: 61736812, name: 'Chathulanka Gamage' },
 	{ login: 'cchvuth', id: 43008041, name: 'ChanVuth Chea' },
 	{ login: 'bobbyg603', id: 2646053, name: 'Bobby Galli' },
+	{ login: 'athanjira', id: 46311107, name: 'athanjira' },
 	{ login: 'Xapollon430', id: 42275242, name: 'Vehbi Karaagac' },
 	{ login: 'Shaper9', id: 88580098, name: 'Marko' },
 	{ login: 'SHKChan', id: 42442323, name: 'SHKChan' },
