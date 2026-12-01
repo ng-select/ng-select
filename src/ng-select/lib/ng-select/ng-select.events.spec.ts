@@ -375,6 +375,21 @@ describe('NgSelectComponent', () => {
 					await tickAndDetectChanges(fixture);
 					expect(select.isOpen()).toBe(true);
 				});
+
+				it('should not emit blur or mark the control touched when clicking the value text of an unfocused select (#2865)', async () => {
+					const onBlur = vi.spyOn(select.blurEvent, 'emit');
+					select.blur();
+					await tickAndDetectChanges(fixture);
+					onBlur.mockClear();
+
+					await userEvent.click(getLabel());
+					await tickAndDetectChanges(fixture);
+
+					expect(select.isOpen()).toBe(true);
+					expect(document.activeElement).toBe(select.searchInput().nativeElement);
+					expect(onBlur).not.toHaveBeenCalled();
+					expect(select.element.classList.contains('ng-touched')).toBe(false);
+				});
 			});
 
 			it('should still toggle dropdown when mousedown is on arrow', async () => {

@@ -371,31 +371,31 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		return this.multiple();
 	});
 	// content child queries (linkedSignal preserves Signal reads while allowing programmatic overrides via .set())
-	readonly _optionTemplate = contentChild(NgOptionTemplateDirective, { read: TemplateRef });
+	private readonly _optionTemplate = contentChild(NgOptionTemplateDirective, { read: TemplateRef });
 	readonly optionTemplate = linkedSignal(() => this._optionTemplate());
-	readonly _optgroupTemplate = contentChild(NgOptgroupTemplateDirective, { read: TemplateRef });
+	private readonly _optgroupTemplate = contentChild(NgOptgroupTemplateDirective, { read: TemplateRef });
 	readonly optgroupTemplate = linkedSignal(() => this._optgroupTemplate());
-	readonly _labelTemplate = contentChild(NgLabelTemplateDirective, { read: TemplateRef });
+	private readonly _labelTemplate = contentChild(NgLabelTemplateDirective, { read: TemplateRef });
 	readonly labelTemplate = linkedSignal(() => this._labelTemplate());
-	readonly _multiLabelTemplate = contentChild(NgMultiLabelTemplateDirective, { read: TemplateRef });
+	private readonly _multiLabelTemplate = contentChild(NgMultiLabelTemplateDirective, { read: TemplateRef });
 	readonly multiLabelTemplate = linkedSignal(() => this._multiLabelTemplate());
-	readonly _headerTemplate = contentChild(NgHeaderTemplateDirective, { read: TemplateRef });
+	private readonly _headerTemplate = contentChild(NgHeaderTemplateDirective, { read: TemplateRef });
 	readonly headerTemplate = linkedSignal(() => this._headerTemplate());
-	readonly _footerTemplate = contentChild(NgFooterTemplateDirective, { read: TemplateRef });
+	private readonly _footerTemplate = contentChild(NgFooterTemplateDirective, { read: TemplateRef });
 	readonly footerTemplate = linkedSignal(() => this._footerTemplate());
-	readonly _notFoundTemplate = contentChild(NgNotFoundTemplateDirective, { read: TemplateRef });
+	private readonly _notFoundTemplate = contentChild(NgNotFoundTemplateDirective, { read: TemplateRef });
 	readonly notFoundTemplate = linkedSignal(() => this._notFoundTemplate());
-	readonly _placeholderTemplate = contentChild(NgPlaceholderTemplateDirective, { read: TemplateRef });
+	private readonly _placeholderTemplate = contentChild(NgPlaceholderTemplateDirective, { read: TemplateRef });
 	readonly placeholderTemplate = linkedSignal(() => this._placeholderTemplate());
-	readonly _typeToSearchTemplate = contentChild(NgTypeToSearchTemplateDirective, { read: TemplateRef });
+	private readonly _typeToSearchTemplate = contentChild(NgTypeToSearchTemplateDirective, { read: TemplateRef });
 	readonly typeToSearchTemplate = linkedSignal(() => this._typeToSearchTemplate());
-	readonly _loadingTextTemplate = contentChild(NgLoadingTextTemplateDirective, { read: TemplateRef });
+	private readonly _loadingTextTemplate = contentChild(NgLoadingTextTemplateDirective, { read: TemplateRef });
 	readonly loadingTextTemplate = linkedSignal(() => this._loadingTextTemplate());
-	readonly _tagTemplate = contentChild(NgTagTemplateDirective, { read: TemplateRef });
+	private readonly _tagTemplate = contentChild(NgTagTemplateDirective, { read: TemplateRef });
 	readonly tagTemplate = linkedSignal(() => this._tagTemplate());
-	readonly _loadingSpinnerTemplate = contentChild(NgLoadingSpinnerTemplateDirective, { read: TemplateRef });
+	private readonly _loadingSpinnerTemplate = contentChild(NgLoadingSpinnerTemplateDirective, { read: TemplateRef });
 	readonly loadingSpinnerTemplate = linkedSignal(() => this._loadingSpinnerTemplate());
-	readonly _clearButtonTemplate = contentChild(NgClearButtonTemplateDirective, { read: TemplateRef });
+	private readonly _clearButtonTemplate = contentChild(NgClearButtonTemplateDirective, { read: TemplateRef });
 	readonly clearButtonTemplate = linkedSignal(() => this._clearButtonTemplate());
 	readonly ngOptions = contentChildren(NgOptionComponent, { descendants: true });
 	// view children queries
@@ -512,6 +512,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 
 	private _focused: boolean;
 	private _toggleOnValueClick = false;
+	private _selectionTextOnValueMousedown: string | null = null;
 
 	/**
 	 * Gets whether the component currently owns focus.
@@ -814,9 +815,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		const onValueIcon = target.classList.contains('ng-value-icon') || !!target.closest?.('.ng-value-icon');
 		if (!this.searchable() && onSelectedValue && !onValueIcon) {
 			this._toggleOnValueClick = true;
-			if (!this._focused) {
-				this.focus();
-			}
+			this._selectionTextOnValueMousedown = this._getSelectedTextInElement();
 			return;
 		}
 
@@ -860,14 +859,24 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 			return;
 		}
 		this._toggleOnValueClick = false;
+		const selectionTextOnMousedown = this._selectionTextOnValueMousedown;
+		this._selectionTextOnValueMousedown = null;
 		if (this.disabled()) {
 			return;
 		}
-		const selection = this._document.getSelection?.();
-		if (selection && !selection.isCollapsed && this.element.contains(selection.anchorNode)) {
+		const selectedText = this._getSelectedTextInElement();
+		if (selectedText && selectedText !== selectionTextOnMousedown) {
 			return;
 		}
+		if (!this._focused) {
+			this.focus();
+		}
 		this.toggle();
+	}
+
+	private _getSelectedTextInElement(): string | null {
+		const selection = this._document.getSelection?.();
+		return selection && !selection.isCollapsed && this.element.contains(selection.anchorNode) ? selection.toString() : null;
 	}
 
 	/**
