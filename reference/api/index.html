@@ -370,6 +370,12 @@
 <td>Allow <code dir="auto">Tab</code> / <code dir="auto">Shift+Tab</code> to move focus into interactive controls rendered inside the marked option (such as buttons or checkboxes in <code dir="auto">ng-option-tmp</code>).</td>
 </tr>
 <tr>
+<td>[tabFocusOnHeaderFooter]</td>
+<td><code dir="auto">boolean</code></td>
+<td><code dir="auto">false</code></td>
+<td>Allow <code dir="auto">Tab</code> to move focus into interactive controls of <code dir="auto">ng-header-tmp</code> / <code dir="auto">ng-footer-tmp</code> while the dropdown is open. <code dir="auto">Shift+Tab</code> from the first control returns to the input; <code dir="auto">Tab</code> from the last one or <code dir="auto">Escape</code> closes the dropdown. <code dir="auto">[selectOnTab]</code> and <code dir="auto">[tabFocusOnOptionControls]</code> take precedence when they handle <code dir="auto">Tab</code>.</td>
+</tr>
+<tr>
 <td>[openOnEnter]</td>
 <td><code dir="auto">boolean</code></td>
 <td><code dir="auto">true</code></td>
@@ -817,6 +823,12 @@
 <td><code dir="auto">boolean</code></td>
 <td><code dir="auto">false</code></td>
 <td>Default <code dir="auto">[tabFocusOnOptionControls]</code></td>
+</tr>
+<tr>
+<td>tabFocusOnHeaderFooter</td>
+<td><code dir="auto">boolean</code></td>
+<td><code dir="auto">false</code></td>
+<td>Default <code dir="auto">[tabFocusOnHeaderFooter]</code></td>
 </tr>
 <tr>
 <td>outsideClickEvent</td>
