@@ -1125,14 +1125,15 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		}
 	}
 
-	trackByOption = (index: number, item: NgOption) => {
+	trackByOption = (_index: number, item: NgOption) => {
 		if (this.trackByFn()) {
 			return this.trackByFn()(item.value);
 		}
 
-		// Track by position: options are re-created on every items change, so identity tracking
-		// would replace the option DOM between mousedown and click (#2551).
-		return index;
+		// Track by option identity (value for unique items, stable token for groups,
+		// option instance for duplicates/unmatched items): preserves DOM across immutable
+		// items rebuilds (#2551) without recycling one item's view for another (#2909).
+		return this.itemsList.getTrackKey(item);
 	};
 
 	/**

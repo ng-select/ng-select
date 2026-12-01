@@ -1,10 +1,67 @@
-import { ComponentFixture } from '@angular/core/testing';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, input, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getNgSelectElement, selectOption, tickAndDetectChanges, triggerKeyDownEvent } from '../../testing/helpers';
+import { NgOptionTemplateDirective } from '../directives/ng-templates.directive';
 import { KeyCode } from '../types/ng-select.types';
+import { NgSelectComponent } from './ng-select.component';
 
 import { createEvent, createTestingModule, NgSelectTestComponent } from '../../testing/ng-select-test-fixtures';
+
+@Component({
+	selector: 'ng-test-autocompleter-host',
+	template: `
+		<ng-select [items]="items()" [typeahead]="typeahead" bindLabel="name">
+			<ng-template ng-option-tmp let-item="item">
+				<ng-container [ngTemplateOutlet]="optionTemplate()" [ngTemplateOutletContext]="{ item }"></ng-container>
+			</ng-template>
+		</ng-select>
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [NgSelectComponent, NgOptionTemplateDirective, NgTemplateOutlet],
+})
+class AutocompleterHostComponent {
+	readonly optionTemplate = input.required<TemplateRef<{ item: { id: number; name: string } }>>();
+	readonly select = viewChild.required(NgSelectComponent);
+	readonly typeahead = new Subject<string>();
+	readonly items = signal([
+		{ id: 1, name: 'Alpha' },
+		{ id: 2, name: 'Beta' },
+		{ id: 3, name: 'Gamma' },
+	]);
+}
+
+@Component({
+	selector: 'ng-test-option-label-init',
+	template: `<span class="init-option">{{ initialName }}</span>`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class OptionLabelInitComponent implements OnInit {
+	readonly item = input.required<{ id: number; name: string }>();
+	initialName = '';
+
+	ngOnInit(): void {
+		this.initialName = this.item().name;
+	}
+}
+
+@Component({
+	template: `
+		<ng-template #optionTpl let-item="item">
+			<span class="forwarded-option">{{ item.name }}</span>
+			<ng-test-option-label-init [item]="item" />
+		</ng-template>
+		<ng-test-autocompleter-host #host [optionTemplate]="optionTpl" />
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [AutocompleterHostComponent, OptionLabelInitComponent],
+})
+class ForwardedOptionTemplateHostComponent {
+	readonly host = viewChild.required<AutocompleterHostComponent>('host');
+}
 
 describe('NgSelectComponent', () => {
 	describe('Appearance', () => {
@@ -549,6 +606,40 @@ describe('NgSelectComponent', () => {
 
 			items = fixture.componentInstance.select().itemsList.items;
 			expect(items[0].label).toBe('worked');
+		});
+
+		it('should update forwarded ng-option-tmp rows in OnPush hosts when items change (#2909)', async () => {
+			const fixture = TestBed.configureTestingModule({
+				imports: [ForwardedOptionTemplateHostComponent],
+			}).createComponent(ForwardedOptionTemplateHostComponent);
+			fixture.detectChanges();
+
+			const host = fixture.componentInstance.host();
+			const select = host.select();
+			select.open();
+			await tickAndDetectChanges(fixture);
+
+			const readForwarded = () => Array.from(document.querySelectorAll<HTMLElement>('.ng-dropdown-panel .forwarded-option')).map((el) => el.textContent.trim());
+			const readInit = () => Array.from(document.querySelectorAll<HTMLElement>('.ng-dropdown-panel .init-option')).map((el) => el.textContent.trim());
+			expect(readForwarded()).toEqual(['Alpha', 'Beta', 'Gamma']);
+			expect(readInit()).toEqual(['Alpha', 'Beta', 'Gamma']);
+
+			const [alpha, , gamma] = host.items();
+			host.items.set([alpha, gamma]);
+			await tickAndDetectChanges(fixture);
+
+			expect(readForwarded()).toEqual(['Alpha', 'Gamma']);
+			expect(readInit()).toEqual(['Alpha', 'Gamma']);
+
+			// Freshly created server objects with updated data must also re-render
+			host.items.set([
+				{ id: 1, name: 'Alpha' },
+				{ id: 3, name: 'Gamma Updated' },
+			]);
+			await tickAndDetectChanges(fixture);
+
+			expect(readForwarded()).toEqual(['Alpha', 'Gamma Updated']);
+			expect(readInit()).toEqual(['Alpha', 'Gamma Updated']);
 		});
 
 		it('should update ng-option value after async change (delayed)', async () => {

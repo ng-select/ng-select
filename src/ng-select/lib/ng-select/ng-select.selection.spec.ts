@@ -141,6 +141,46 @@ describe('NgSelectComponent', () => {
 			await tickAndDetectChanges(fixture);
 			expect(fixture.componentInstance.selectedCity).toEqual(fixture.componentInstance.cities[0]);
 		});
+
+		it('should keep group headers and options attached when grouped items are rebuilt between mousedown and click', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities.slice()" bindLabel="name" groupBy="country" [selectableGroup]="true" [(ngModel)]="selectedCity"></ng-select>`,
+			);
+			fixture.componentInstance.cities = [
+				{ id: 1, name: 'New York', country: 'USA' },
+				{ id: 2, name: 'London', country: 'UK' },
+			];
+			await tickAndDetectChanges(fixture);
+
+			const select = fixture.componentInstance.select();
+			select.open();
+			await tickAndDetectChanges(fixture);
+
+			const groupHeader = document.querySelector<HTMLElement>('.ng-dropdown-panel .ng-optgroup');
+			const option = document.querySelector<HTMLElement>('.ng-dropdown-panel .ng-option');
+			groupHeader.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+			await tickAndDetectChanges(fixture);
+
+			expect(groupHeader.isConnected).toBe(true);
+			expect(option.isConnected).toBe(true);
+			option.click();
+			await tickAndDetectChanges(fixture);
+			expect(fixture.componentInstance.selectedCity).toEqual(fixture.componentInstance.cities[0]);
+		});
+
+		it('should assign unique track keys when items contain duplicate values', async () => {
+			const fixture = createTestingModule(NgSelectTestComponent, `<ng-select [items]="['Alpha', 'Alpha', 'Beta']" [(ngModel)]="selectedCity"></ng-select>`);
+			const select = fixture.componentInstance.select();
+			select.open();
+			await tickAndDetectChanges(fixture);
+
+			const options = document.querySelectorAll<HTMLElement>('.ng-dropdown-panel .ng-option');
+			expect(options.length).toBe(3);
+			const [first, second, third] = select.itemsList.items;
+			expect(select.trackByOption(0, first)).not.toBe(select.trackByOption(1, second));
+			expect(select.trackByOption(1, second)).not.toBe(select.trackByOption(2, third));
+		});
 	});
 
 	describe('Multiple', () => {
