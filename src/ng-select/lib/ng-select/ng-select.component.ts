@@ -684,7 +684,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	@HostListener('keydown', ['$event'])
 	handleKeyDown($event: KeyboardEvent) {
 		const target = $event.target as HTMLElement | null;
-		if (target?.closest?.('ng-dropdown-panel .ng-option, ng-dropdown-panel .ng-optgroup')) {
+		if (this.tabFocusOnOptionControls() && target?.closest?.('ng-dropdown-panel .ng-option, ng-dropdown-panel .ng-optgroup')) {
 			return;
 		}
 		const keyName = $event.key;
@@ -1809,6 +1809,9 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 * @param $event - The DOM keyboard event from the dropdown panel.
 	 */
 	protected handleDropdownKeyDown($event: KeyboardEvent) {
+		if (!this.tabFocusOnOptionControls()) {
+			return;
+		}
 		const target = $event.target as HTMLElement | null;
 		const optionEl = target?.closest?.<HTMLElement>('.ng-option, .ng-optgroup');
 		if (!optionEl) {
@@ -1849,14 +1852,14 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 				$event.preventDefault();
 				break;
 			case KeyCode.ArrowDown:
-				if (target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+				if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
 					return;
 				}
 				this.focus();
 				this._handleArrowDown($event);
 				break;
 			case KeyCode.ArrowUp:
-				if (target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+				if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
 					return;
 				}
 				this.focus();

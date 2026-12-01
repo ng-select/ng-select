@@ -642,6 +642,65 @@ describe('NgSelectComponent', () => {
 				await tickAndDetectChanges(fixture);
 				expect(select.itemsList.markedItem.label).toBe('London');
 			});
+
+			it('should not intercept keyboard events inside option controls when tabFocusOnOptionControls is off', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<input type="number" class="qty-input" value="1" (click)="$event.stopPropagation()" />
+						</ng-template>
+					</ng-select>`,
+				);
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				const qtyInput = document.querySelector<HTMLInputElement>('.qty-input');
+				qtyInput.focus();
+				await userEvent.keyboard('{ArrowUp}');
+				await tickAndDetectChanges(fixture);
+
+				expect(document.activeElement).toBe(qtyInput);
+				expect(qtyInput.value).toBe('2');
+				expect(select.isOpen()).toBe(true);
+
+				await userEvent.keyboard('{Escape}');
+				await tickAndDetectChanges(fixture);
+				expect(document.activeElement).toBe(qtyInput);
+				expect(select.isOpen()).toBe(true);
+			});
+
+			it('should not intercept ArrowUp or ArrowDown on native input controls even when tabFocusOnOptionControls is enabled', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" [tabFocusOnOptionControls]="true" [(ngModel)]="selectedCity">
+						<ng-template ng-option-tmp let-item="item">
+							<span>{{ item.name }}</span>
+							<input type="number" class="qty-input" value="1" (click)="$event.stopPropagation()" />
+						</ng-template>
+					</ng-select>`,
+				);
+				const select = fixture.componentInstance.select();
+				select.open();
+				await tickAndDetectChanges(fixture);
+
+				await userEvent.tab();
+				await tickAndDetectChanges(fixture);
+				const qtyInput = document.querySelector<HTMLInputElement>('.qty-input');
+				expect(document.activeElement).toBe(qtyInput);
+
+				await userEvent.keyboard('{ArrowUp}');
+				await tickAndDetectChanges(fixture);
+				expect(document.activeElement).toBe(qtyInput);
+				expect(qtyInput.value).toBe('2');
+
+				await userEvent.keyboard('{ArrowDown}');
+				await tickAndDetectChanges(fixture);
+				expect(document.activeElement).toBe(qtyInput);
+				expect(qtyInput.value).toBe('1');
+			});
 		});
 	});
 });
