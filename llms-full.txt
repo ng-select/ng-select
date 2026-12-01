@@ -68,6 +68,7 @@ ng-select supports Signal Forms through `[formField]`, Reactive Forms through `f
 | [editableSearchTerm]        | `boolean`                                                            | `false`          | Allow to edit search query if option selected. Default `false`. Works only if multiple is `false`.                                                                                                                                                                                                            |
 | [selectOnTab]               | `boolean`                                                            | `false`          | Select marked dropdown item using tab. Default `false`                                                                                                                                                                                                                                                        |
 | [tabFocusOnClearButton]     | `boolean`                                                            | `true`           | Control tab navigation behavior for the clear button. Default `true`                                                                                                                                                                                                                                          |
+| [tabFocusOnOptionControls]  | `boolean`                                                            | `false`          | Allow `Tab` / `Shift+Tab` to move focus into interactive controls rendered inside the marked option (such as buttons or checkboxes in `ng-option-tmp`). Default `false`                                                                                                                                       |
 | [openOnEnter]               | `boolean`                                                            | `true`           | Open dropdown using enter. Default `true`                                                                                                                                                                                                                                                                     |
 | outsideClickEvent           | `'click'` \| `'mousedown'`                                           | `'click'`        | Configure which DOM event type is used for outside click detection. Use `'mousedown'` to fix issues with backdrop/loading overlays that appear on dropdown open                                                                                                                                               |
 | [popover]                   | `boolean`                                                            | `false`          | **Deprecated — has no effect.** The CDK overlay renders in the native Popover API top layer automatically in supporting browsers.                                                                                                                                                                             |
@@ -132,7 +133,7 @@ Inputs of `NgOptionComponent`, used to declare options in HTML. The element cont
 
 ## Template directives
 
-Customize every part of the select with `ng-template` directives — see live examples on the [Templates](/examples/templates/) page.
+Customize every part of the select with `ng-template` directives — see live examples on the [Templates](/examples/templates/) page. Wrapper components can also override any template programmatically on the `NgSelectComponent` instance via its writable template signals (for example `select.optionTemplate.set(templateRef)` or `select.labelTemplate.set(templateRef)`). Programmatic overrides reset if the projected template content changes.
 
 | Directive               | Customizes                                                                                   |
 | ----------------------- | -------------------------------------------------------------------------------------------- |
@@ -161,28 +162,29 @@ Customize every part of the select with `ng-template` directives — see live ex
 
 Application-wide defaults, applied when the matching `ng-select` input is not set.
 
-| Property             | Type                       | Default          | Description                                                  |
-| -------------------- | -------------------------- | ---------------- | ------------------------------------------------------------ |
-| placeholder          | `string`                   | `-`              | Placeholder text                                             |
-| fixedPlaceholder     | `boolean`                  | `true`           | Default for `[fixedPlaceholder]`                             |
-| notFoundText         | `string`                   | `No items found` | Text when filter returns empty result                        |
-| typeToSearchText     | `string`                   | `Type to search` | Text when using Typeahead                                    |
-| addTagText           | `string`                   | `Add item`       | Text when using tagging                                      |
-| loadingText          | `string`                   | `Loading...`     | Text when loading items                                      |
-| clearAllText         | `string`                   | `Clear all`      | Clear all icon title                                         |
-| removeText           | `string`                   | `Remove`         | Prefix of the remove icon aria-label (multiple mode)         |
-| ariaLabelDropdown    | `string`                   | `Options List`   | aria-label of the dropdown listbox                           |
-| disableVirtualScroll | `boolean`                  | `true`           | Disables virtual scroll unless `[virtualScroll]` is set      |
-| openOnEnter          | `boolean`                  | `true`           | Open dropdown using enter                                    |
-| appendTo             | `string`                   | `-`              | Default `appendTo` css selector for every select             |
-| bindValue            | `string`                   | `-`              | Default `bindValue`                                          |
-| bindLabel            | `string`                   | `-`              | Default `bindLabel` (falls back to `label`)                  |
-| appearance           | `string`                   | `underline`      | Default `appearance`                                         |
-| clearSearchOnAdd     | `boolean`                  | `-`              | Default `[clearSearchOnAdd]` (falls back to `closeOnSelect`) |
-| deselectOnClick      | `boolean`                  | `-`              | Default `[deselectOnClick]` (falls back to `multiple`)       |
-| tabFocusOnClear      | `boolean`                  | `true`           | Default `[tabFocusOnClearButton]`                            |
-| outsideClickEvent    | `'click'` \| `'mousedown'` | `'click'`        | Default `outsideClickEvent`                                  |
-| closeOnScroll        | `boolean`                  | `false`          | Default `[closeOnScroll]`                                    |
+| Property                 | Type                       | Default          | Description                                                  |
+| ------------------------ | -------------------------- | ---------------- | ------------------------------------------------------------ |
+| placeholder              | `string`                   | `-`              | Placeholder text                                             |
+| fixedPlaceholder         | `boolean`                  | `true`           | Default for `[fixedPlaceholder]`                             |
+| notFoundText             | `string`                   | `No items found` | Text when filter returns empty result                        |
+| typeToSearchText         | `string`                   | `Type to search` | Text when using Typeahead                                    |
+| addTagText               | `string`                   | `Add item`       | Text when using tagging                                      |
+| loadingText              | `string`                   | `Loading...`     | Text when loading items                                      |
+| clearAllText             | `string`                   | `Clear all`      | Clear all icon title                                         |
+| removeText               | `string`                   | `Remove`         | Prefix of the remove icon aria-label (multiple mode)         |
+| ariaLabelDropdown        | `string`                   | `Options List`   | aria-label of the dropdown listbox                           |
+| disableVirtualScroll     | `boolean`                  | `true`           | Disables virtual scroll unless `[virtualScroll]` is set      |
+| openOnEnter              | `boolean`                  | `true`           | Open dropdown using enter                                    |
+| appendTo                 | `string`                   | `-`              | Default `appendTo` css selector for every select             |
+| bindValue                | `string`                   | `-`              | Default `bindValue`                                          |
+| bindLabel                | `string`                   | `-`              | Default `bindLabel` (falls back to `label`)                  |
+| appearance               | `string`                   | `underline`      | Default `appearance`                                         |
+| clearSearchOnAdd         | `boolean`                  | `-`              | Default `[clearSearchOnAdd]` (falls back to `closeOnSelect`) |
+| deselectOnClick          | `boolean`                  | `-`              | Default `[deselectOnClick]` (falls back to `multiple`)       |
+| tabFocusOnClear          | `boolean`                  | `true`           | Default `[tabFocusOnClearButton]`                            |
+| tabFocusOnOptionControls | `boolean`                  | `false`          | Default `[tabFocusOnOptionControls]`                         |
+| outsideClickEvent        | `'click'` \| `'mousedown'` | `'click'`        | Default `outsideClickEvent`                                  |
+| closeOnScroll            | `boolean`                  | `false`          | Default `[closeOnScroll]`                                    |
 
 # Installation
 
@@ -937,6 +939,15 @@ The dropdown panel renders in a CDK overlay, not inside `<ng-select>`. Host `cla
 }
 .custom-panel.ng-dropdown-panel {
 	max-height: 240px;
+}
+```
+
+By default the dropdown panel matches the width of the select via `--ng-select-width` with zero selector specificity, so you can override `width` directly without `!important` — for example, to let long options expand the panel wider than the select:
+
+```css
+.custom-panel.ng-dropdown-panel {
+	width: auto;
+	min-width: var(--ng-select-width);
 }
 ```
 
