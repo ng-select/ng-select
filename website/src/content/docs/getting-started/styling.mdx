@@ -181,6 +181,15 @@ The dropdown panel renders in a CDK overlay, not inside `<ng-select>`. Host `cla
 }
 ```
 
+By default the dropdown panel matches the width of the select via `--ng-select-width` with zero selector specificity, so you can override `width` directly without `!important` — for example, to let long options expand the panel wider than the select:
+
+```css
+.custom-panel.ng-dropdown-panel {
+	width: auto;
+	min-width: var(--ng-select-width);
+}
+```
+
 When a shared class is enough for both the control and the panel:
 
 ```html

@@ -109,7 +109,7 @@ $ng-select-fill-disabled-bg: rgba(0, 0, 0, 0.02) !default;
 					border-width: 0 0 2px;
 				}
 			}
-			.ng-value-container .ng-placeholder {
+			.ng-value-container > .ng-placeholder {
 				transform: translateY(-1.28125em) scale(0.75) perspective(100px) translateZ(0.001px);
 				color: var(--ng-select-highlight, #{$ng-select-highlight});
 			}
@@ -120,13 +120,13 @@ $ng-select-fill-disabled-bg: rgba(0, 0, 0, 0.02) !default;
 	}
 	.ng-has-value,
 	&.ng-select-filtered .ng-select-container {
-		.ng-placeholder {
+		:where(.ng-value-container) > .ng-placeholder {
 			display: initial;
 		}
 	}
 	.ng-has-value,
 	&.ng-select-opened {
-		.ng-placeholder {
+		:where(.ng-value-container) > .ng-placeholder {
 			transform: translateY(-1.28125em) scale(0.75) perspective(100px) translateZ(0.001px);
 		}
 	}
@@ -205,7 +205,7 @@ $ng-select-fill-disabled-bg: rgba(0, 0, 0, 0.02) !default;
 			&.ng-has-value .ng-notched-outline-notch {
 				border-top-width: 0;
 			}
-			.ng-placeholder {
+			:where(.ng-value-container) > .ng-placeholder {
 				padding: 0 0.25em;
 				z-index: 1;
 			}
@@ -236,7 +236,7 @@ $ng-select-fill-disabled-bg: rgba(0, 0, 0, 0.02) !default;
 			&:hover:after {
 				border-bottom-color: var(--ng-select-primary-text, #{$ng-select-primary-text});
 			}
-			.ng-placeholder {
+			:where(.ng-value-container) > .ng-placeholder {
 				padding: 0 0.25em;
 				background-color: transparent;
 				z-index: 1;
@@ -254,7 +254,7 @@ $ng-select-fill-disabled-bg: rgba(0, 0, 0, 0.02) !default;
 			align-items: stretch;
 			padding: 0.4375em 0;
 			border-top: 0.84375em solid transparent;
-			.ng-placeholder {
+			> .ng-placeholder {
 				position: absolute;
 				color: var(--ng-select-secondary-text, #{$ng-select-secondary-text});
 				transform-origin: left 0;
