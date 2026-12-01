@@ -490,6 +490,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	}
 
 	private _focused: boolean;
+	private _toggleOnValueClick = false;
 
 	/**
 	 * Gets whether the component currently owns focus.
@@ -770,6 +771,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 * @since 3.0.0
 	 */
 	handleMousedown($event: MouseEvent) {
+		this._toggleOnValueClick = false;
 		if (this.disabled()) {
 			return;
 		}
@@ -780,11 +782,13 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		const target = $event.target as HTMLElement;
 
 		// Allow highlighting/copying the selected label when search is disabled.
-		// Skipping preventDefault + toggle lets the browser start a text selection.
-		// See https://github.com/ng-select/ng-select/issues/2669
+		// Skipping preventDefault lets the browser start a text selection; toggling is
+		// deferred to the click event so a plain click or tap still opens the dropdown.
+		// See https://github.com/ng-select/ng-select/issues/2669 and #2865
 		const onSelectedValue = !!target.closest?.('.ng-value');
 		const onValueIcon = target.classList.contains('ng-value-icon') || !!target.closest?.('.ng-value-icon');
 		if (!this.searchable() && onSelectedValue && !onValueIcon) {
+			this._toggleOnValueClick = true;
 			if (!this._focused) {
 				this.focus();
 			}
@@ -820,6 +824,25 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		} else {
 			this.toggle();
 		}
+	}
+
+	/**
+	 * Toggles the dropdown after a plain click on a selected value of a non-searchable select,
+	 * skipping the toggle when the pointer gesture selected label text.
+	 */
+	protected handleValueClick() {
+		if (!this._toggleOnValueClick) {
+			return;
+		}
+		this._toggleOnValueClick = false;
+		if (this.disabled()) {
+			return;
+		}
+		const selection = this._document.getSelection?.();
+		if (selection && !selection.isCollapsed && this.element.contains(selection.anchorNode)) {
+			return;
+		}
+		this.toggle();
 	}
 
 	/**
