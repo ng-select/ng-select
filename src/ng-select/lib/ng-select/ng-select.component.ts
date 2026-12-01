@@ -364,20 +364,33 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		}
 		return this.multiple();
 	});
-	// content child queries
-	readonly optionTemplate = contentChild(NgOptionTemplateDirective, { read: TemplateRef });
-	readonly optgroupTemplate = contentChild(NgOptgroupTemplateDirective, { read: TemplateRef });
-	readonly labelTemplate = contentChild(NgLabelTemplateDirective, { read: TemplateRef });
-	readonly multiLabelTemplate = contentChild(NgMultiLabelTemplateDirective, { read: TemplateRef });
-	readonly headerTemplate = contentChild(NgHeaderTemplateDirective, { read: TemplateRef });
-	readonly footerTemplate = contentChild(NgFooterTemplateDirective, { read: TemplateRef });
-	readonly notFoundTemplate = contentChild(NgNotFoundTemplateDirective, { read: TemplateRef });
-	readonly placeholderTemplate = contentChild(NgPlaceholderTemplateDirective, { read: TemplateRef });
-	readonly typeToSearchTemplate = contentChild(NgTypeToSearchTemplateDirective, { read: TemplateRef });
-	readonly loadingTextTemplate = contentChild(NgLoadingTextTemplateDirective, { read: TemplateRef });
-	readonly tagTemplate = contentChild(NgTagTemplateDirective, { read: TemplateRef });
-	readonly loadingSpinnerTemplate = contentChild(NgLoadingSpinnerTemplateDirective, { read: TemplateRef });
-	readonly clearButtonTemplate = contentChild(NgClearButtonTemplateDirective, { read: TemplateRef });
+	// content child queries (linkedSignal preserves Signal reads while allowing programmatic overrides via .set())
+	readonly _optionTemplate = contentChild(NgOptionTemplateDirective, { read: TemplateRef });
+	readonly optionTemplate = linkedSignal(() => this._optionTemplate());
+	readonly _optgroupTemplate = contentChild(NgOptgroupTemplateDirective, { read: TemplateRef });
+	readonly optgroupTemplate = linkedSignal(() => this._optgroupTemplate());
+	readonly _labelTemplate = contentChild(NgLabelTemplateDirective, { read: TemplateRef });
+	readonly labelTemplate = linkedSignal(() => this._labelTemplate());
+	readonly _multiLabelTemplate = contentChild(NgMultiLabelTemplateDirective, { read: TemplateRef });
+	readonly multiLabelTemplate = linkedSignal(() => this._multiLabelTemplate());
+	readonly _headerTemplate = contentChild(NgHeaderTemplateDirective, { read: TemplateRef });
+	readonly headerTemplate = linkedSignal(() => this._headerTemplate());
+	readonly _footerTemplate = contentChild(NgFooterTemplateDirective, { read: TemplateRef });
+	readonly footerTemplate = linkedSignal(() => this._footerTemplate());
+	readonly _notFoundTemplate = contentChild(NgNotFoundTemplateDirective, { read: TemplateRef });
+	readonly notFoundTemplate = linkedSignal(() => this._notFoundTemplate());
+	readonly _placeholderTemplate = contentChild(NgPlaceholderTemplateDirective, { read: TemplateRef });
+	readonly placeholderTemplate = linkedSignal(() => this._placeholderTemplate());
+	readonly _typeToSearchTemplate = contentChild(NgTypeToSearchTemplateDirective, { read: TemplateRef });
+	readonly typeToSearchTemplate = linkedSignal(() => this._typeToSearchTemplate());
+	readonly _loadingTextTemplate = contentChild(NgLoadingTextTemplateDirective, { read: TemplateRef });
+	readonly loadingTextTemplate = linkedSignal(() => this._loadingTextTemplate());
+	readonly _tagTemplate = contentChild(NgTagTemplateDirective, { read: TemplateRef });
+	readonly tagTemplate = linkedSignal(() => this._tagTemplate());
+	readonly _loadingSpinnerTemplate = contentChild(NgLoadingSpinnerTemplateDirective, { read: TemplateRef });
+	readonly loadingSpinnerTemplate = linkedSignal(() => this._loadingSpinnerTemplate());
+	readonly _clearButtonTemplate = contentChild(NgClearButtonTemplateDirective, { read: TemplateRef });
+	readonly clearButtonTemplate = linkedSignal(() => this._clearButtonTemplate());
 	readonly ngOptions = contentChildren(NgOptionComponent, { descendants: true });
 	// view children queries
 	readonly dropdownPanel = viewChild(forwardRef(() => NgDropdownPanelComponent));
