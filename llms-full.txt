@@ -107,19 +107,19 @@ ng-select supports Signal Forms through `[formField]`, Reactive Forms through `f
 
 Available on `NgSelectComponent` when accessed via a template reference variable or `@ViewChild`.
 
-| Name       | Description                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------------- |
-| open       | Opens the select dropdown panel                                                                                 |
-| close      | Closes the select dropdown panel                                                                                |
-| toggle     | Opens the dropdown panel if closed, closes it if open                                                           |
-| focus      | Focuses the select element                                                                                      |
-| blur       | Blurs the select element                                                                                        |
-| filter     | Takes a search term: sets it, filters the items (or pushes it to `typeahead`) and opens the dropdown            |
-| select     | Selects an `NgOption` (e.g. from `itemsList.findItem(value)`)                                                   |
-| unselect   | Removes an `NgOption` from the selection                                                                        |
-| toggleItem | Selects an `NgOption`, or unselects it if it is already selected and `deselectOnClick` is on                    |
-| selectTag  | Creates a tag from the current search term (via `addTag` when it is a function) and selects it                  |
-| clearModel | Clears the selection, including disabled options, without emitting `(clear)`. No-op when `clearable` is `false` |
+| Name       | Description                                                                                                                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| open       | Opens the select dropdown panel                                                                                                                                                                                         |
+| close      | Closes the select dropdown panel                                                                                                                                                                                        |
+| toggle     | Opens the dropdown panel if closed, closes it if open                                                                                                                                                                   |
+| focus      | Focuses the select element                                                                                                                                                                                              |
+| blur       | Blurs the select element                                                                                                                                                                                                |
+| filter     | Takes a search term: sets it, filters the items (or pushes it to `typeahead`) and opens the dropdown                                                                                                                    |
+| select     | Selects an `NgOption` (e.g. from `itemsList.findItem(value)`)                                                                                                                                                           |
+| unselect   | Removes an `NgOption` from the selection                                                                                                                                                                                |
+| toggleItem | Selects an `NgOption`, or unselects it if it is already selected and `deselectOnClick` is on                                                                                                                            |
+| selectTag  | Creates a tag from the current search term (via `addTag` when it is a function) and selects it. No-op while disabled or readonly; a pending `addTag` promise that resolves after the select is disabled is not selected |
+| clearModel | Clears the selection, including disabled options, without emitting `(clear)`. No-op when `clearable` is `false`                                                                                                         |
 
 ## ng-option
 
@@ -1072,6 +1072,7 @@ Everyone who has landed commits since 2024, most commits first. See the full his
 - [Chathulanka Gamage](https://github.com/cmgchess) (@cmgchess)
 - [ChanVuth Chea](https://github.com/cchvuth) (@cchvuth)
 - [Bobby Galli](https://github.com/bobbyg603) (@bobbyg603)
+- [Vehbi Karaagac](https://github.com/Xapollon430) (@Xapollon430)
 - [Marko](https://github.com/Shaper9) (@Shaper9)
 - [SHKChan](https://github.com/SHKChan) (@SHKChan)
 - [Richard Jansma](https://github.com/RichardJansma) (@RichardJansma)

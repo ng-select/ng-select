@@ -1071,6 +1071,9 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	/**
 	 * Creates and selects an option from the current search term.
 	 *
+	 * Does nothing while the select is disabled or readonly. When `addTag` returns a promise that
+	 * resolves after the select became disabled, the resolved tag is not selected.
+	 *
 	 * @since 3.0.0
 	 */
 	selectTag() {

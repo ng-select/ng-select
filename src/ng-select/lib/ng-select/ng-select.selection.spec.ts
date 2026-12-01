@@ -550,6 +550,40 @@ describe('NgSelectComponent', () => {
 			expect(changed).not.toHaveBeenCalled();
 		});
 
+		it('should ignore the add tag option while readonly', async () => {
+			const fixture = createTestingModule(NgSelectTestComponent, `<ng-select [items]="citiesNames" [addTag]="true" [readonly]="readonly"></ng-select>`);
+			const select = fixture.componentInstance.select();
+			const changed = vi.spyOn(select.changeEvent, 'emit');
+
+			select.filter('Copenhagen');
+			await tickAndDetectChanges(fixture);
+			fixture.componentInstance.readonly = true;
+			await tickAndDetectChanges(fixture);
+			select.selectTag();
+			await tickAndDetectChanges(fixture);
+
+			expect(select.selectedItems).toEqual([]);
+			expect(changed).not.toHaveBeenCalled();
+		});
+
+		it('should mark the add tag option disabled only while the select is disabled', async () => {
+			const fixture = createTestingModule(NgSelectTestComponent, `<ng-select [items]="citiesNames" [addTag]="true"></ng-select>`);
+			const select = fixture.componentInstance.select();
+
+			select.filter('Copenhagen');
+			await tickAndDetectChanges(fixture);
+			const addTag = () => document.querySelector<HTMLElement>('.ng-option:has(.ng-tag-label)');
+			expect(addTag().hasAttribute('aria-disabled')).toBe(false);
+			expect(addTag().classList).not.toContain('ng-option-disabled');
+
+			select.setDisabledState(true);
+			await tickAndDetectChanges(fixture);
+
+			expect(addTag().getAttribute('aria-disabled')).toBe('true');
+			expect(addTag().classList).toContain('ng-option-disabled');
+			expect(addTag().classList).not.toContain('ng-option-marked');
+		});
+
 		it('should add tag as string when there are no items', async () => {
 			const fixture = createTestingModule(
 				NgSelectTestComponent,
