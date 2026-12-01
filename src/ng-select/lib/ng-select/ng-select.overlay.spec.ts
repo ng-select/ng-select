@@ -1204,7 +1204,7 @@ describe('NgSelectComponent', () => {
 			await tickAndDetectChanges(fixture);
 		});
 
-		it('should size the overlay pane to match the select width', async () => {
+		it('should size the overlay pane min-width to match the select width (#2866)', async () => {
 			const fixture = createTestingModule(
 				NgSelectTestComponent,
 				`
@@ -1218,7 +1218,29 @@ describe('NgSelectComponent', () => {
 
 			await openSelect(fixture.componentInstance.select(), fixture);
 			const pane = <HTMLElement>document.querySelector('.cdk-overlay-pane');
-			expect(pane.style.width).toBe('200px');
+			expect(pane.style.minWidth).toBe('200px');
+			expect(pane.style.width).toBe('');
+		});
+
+		it('should allow the dropdown panel to grow beyond the select width for wider options (#2866)', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`
+                <div style="width: 80px">
+                    <ng-select [items]="cities"
+                            bindLabel="name"
+                            [(ngModel)]="selectedCity">
+                    </ng-select>
+                </div>`,
+			);
+			fixture.componentInstance.cities = [{ id: 1, name: 'An exceptionally long dropdown option label that exceeds eighty pixels' }];
+			await tickAndDetectChanges(fixture);
+
+			await openSelect(fixture.componentInstance.select(), fixture);
+			const pane = <HTMLElement>document.querySelector('.cdk-overlay-pane');
+			const panel = <HTMLElement>document.querySelector('.ng-dropdown-panel');
+			expect(pane.style.minWidth).toBe('80px');
+			expect(panel.getBoundingClientRect().width).toBeGreaterThan(80);
 		});
 
 		it('should pass static classes into dropdown panel', async () => {

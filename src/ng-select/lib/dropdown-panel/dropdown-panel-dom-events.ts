@@ -183,7 +183,7 @@ export class DropdownPanelDomEvents {
 
 		zone.runOutsideAngular(() => {
 			const observer = new ResizeObserver(() => {
-				overlayRef.updateSize({ width: select.getBoundingClientRect().width });
+				overlayRef.updateSize({ minWidth: select.getBoundingClientRect().width });
 				overlayRef.updatePosition();
 			});
 			observer.observe(select);

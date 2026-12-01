@@ -69,7 +69,8 @@ export class DropdownOverlayManager {
 		this.positionStrategy.withPositions([...(DROPDOWN_POSITIONS[request.position] ?? DROPDOWN_POSITIONS.auto)]);
 		// Direction is snapshotted per open, matching the previous appendTo behavior.
 		overlayRef.setDirection(this.document.documentElement?.dir === 'rtl' ? 'rtl' : 'ltr');
-		overlayRef.updateSize({ width: request.origin.getBoundingClientRect().width });
+		// Use minWidth so the panel matches the select by default without clipping wider options (#2866).
+		overlayRef.updateSize({ minWidth: request.origin.getBoundingClientRect().width });
 		// The parent binds this reference into the portal content, so publish it before attachment.
 		request.beforeAttach?.(overlayRef);
 
