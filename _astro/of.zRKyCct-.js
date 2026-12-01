@@ -1,0 +1,1 @@
+import{$ as e,tt as t}from"./public-api.BR-1n2rf.js";function n(){var n=[...arguments],r=t(n);return e(n,r)}export{n as t};
