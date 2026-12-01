@@ -551,6 +551,56 @@ describe('NgSelectComponent', () => {
 			expect(focusOnClear).toHaveBeenCalled();
 		});
 
+		it('should focus clear button without running selectOnTab when tab pressed on closed select (#2408)', async () => {
+			const { fixture, select } = genericFixture();
+			fixture.componentInstance.selectOnTab = true;
+			fixture.componentInstance.tabFocusOnClearButton = true;
+			fixture.componentInstance.selectedCity = fixture.componentInstance.cities[1];
+			await tickAndDetectChanges(fixture);
+			await tickAndDetectChanges(fixture);
+			expect(select.isOpen()).toBe(false);
+			expect(select.showClear()).toBeTruthy();
+
+			// Simulate a stale marked item while the dropdown is closed
+			select.itemsList.markItem(select.itemsList.filteredItems[0]);
+			const toggleSpy = vi.spyOn(select, 'toggleItem');
+			const focusOnClear = vi.spyOn(select, 'focusOnClear').mockReturnValue(undefined);
+
+			select.searchInput().nativeElement.focus();
+			triggerKeyDownEvent(getNgSelectElement(fixture), KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			expect(focusOnClear).toHaveBeenCalledTimes(1);
+			expect(toggleSpy).not.toHaveBeenCalled();
+			expect(fixture.componentInstance.selectedCity).toEqual(fixture.componentInstance.cities[1]);
+		});
+
+		it('should still add a typed tag on tab when dropdown is closed with [isOpen]="false" and [addTag]="true"', async () => {
+			const fixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="[]"
+					[addTag]="true"
+					[multiple]="true"
+					[selectOnTab]="true"
+					[isOpen]="false"
+					[(ngModel)]="selectedCities">
+				</ng-select>`,
+			);
+			const select = fixture.componentInstance.select();
+			await tickAndDetectChanges(fixture);
+
+			const focusOnClear = vi.spyOn(select, 'focusOnClear');
+			select.filter('NewTag');
+			await tickAndDetectChanges(fixture);
+			expect(select.isOpen()).toBe(false);
+
+			triggerKeyDownEvent(getNgSelectElement(fixture), KeyCode.Tab);
+			await tickAndDetectChanges(fixture);
+
+			expect(fixture.componentInstance.selectedCities).toEqual(['NewTag']);
+			expect(focusOnClear).not.toHaveBeenCalled();
+		});
+
 		it('should not focus on clear button when tab pressed if global flag is false and [tabFocusOnClearButton]="false"', async () => {
 			const config = new NgSelectConfig();
 			config.tabFocusOnClear = false;

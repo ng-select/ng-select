@@ -1995,12 +1995,16 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 */
 	private _handleTab($event: KeyboardEvent) {
 		if (this.isOpen() === false) {
+			if (this.selectOnTab() && this.showAddTag) {
+				this.selectTag();
+				$event.preventDefault();
+				return;
+			}
 			if (this.showClear() && !$event.shiftKey && this.tabFocusOnClear()) {
 				this.focusOnClear();
 				$event.preventDefault();
-			} else if (!this.addTag()) {
-				return;
 			}
+			return;
 		}
 
 		if (this.selectOnTab()) {
