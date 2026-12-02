@@ -231,6 +231,18 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 		transform: booleanAttribute,
 	});
 	readonly tabFocusOnOptionControls = linkedSignal(() => this._tabFocusOnOptionControls());
+	/**
+	 * Lets Tab move focus into focusable elements of `ng-header-tmp` / `ng-footer-tmp` while the dropdown is open.
+	 * Tab and Shift+Tab cycle through those controls, Shift+Tab from the first one returns to the search input,
+	 * Tab from the last one (or Escape) closes the dropdown and returns to the search input, and arrow keys return to
+	 * the option list. Tab still selects the marked option first when `selectOnTab` is on, and still enters the marked
+	 * option's controls first when `tabFocusOnOptionControls` is on. Default `false`
+	 */
+	readonly _tabFocusOnHeaderFooter = input<boolean>(this.config.tabFocusOnHeaderFooter ?? false, {
+		alias: 'tabFocusOnHeaderFooter',
+		transform: booleanAttribute,
+	});
+	readonly tabFocusOnHeaderFooter = linkedSignal(() => this._tabFocusOnHeaderFooter());
 	/** Indicates whether to select all children or group itself */
 	readonly _selectableGroupAsModel = input(true, { alias: 'selectableGroupAsModel', transform: booleanAttribute });
 	readonly selectableGroupAsModel = linkedSignal(() => this._selectableGroupAsModel());
@@ -1809,10 +1821,14 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 * @param $event - The DOM keyboard event from the dropdown panel.
 	 */
 	protected handleDropdownKeyDown($event: KeyboardEvent) {
+		const target = $event.target as HTMLElement | null;
+		if (this.tabFocusOnHeaderFooter() && target?.closest?.('.ng-dropdown-header, .ng-dropdown-footer')) {
+			this._handleHeaderFooterKeyDown($event, target);
+			return;
+		}
 		if (!this.tabFocusOnOptionControls()) {
 			return;
 		}
-		const target = $event.target as HTMLElement | null;
 		const optionEl = target?.closest?.<HTMLElement>('.ng-option, .ng-optgroup');
 		if (!optionEl) {
 			return;
@@ -1869,6 +1885,65 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	}
 
 	/**
+	 * Handles Tab, Shift+Tab, and Escape while focus is on a header/footer template control (#1583).
+	 *
+	 * @param $event - The DOM keyboard event from the dropdown panel.
+	 * @param target - The focused header/footer element.
+	 *
+	 * @since 24.3.0
+	 */
+	private _handleHeaderFooterKeyDown($event: KeyboardEvent, target: HTMLElement) {
+		// A nested widget (e.g. another ng-select in the header) already handled this key.
+		if ($event.defaultPrevented) {
+			return;
+		}
+		switch ($event.key) {
+			case KeyCode.Tab: {
+				const tabbable = this._getHeaderFooterTabbables();
+				// -1: focus is on an element outside the tab order (e.g. tabindex="-1"); treat it as a boundary
+				// so focus never escapes from the overlay at the end of <body>.
+				const currentIndex = tabbable.findIndex((el) => el === target || el.contains(target));
+				if ($event.shiftKey) {
+					$event.preventDefault();
+					if (currentIndex > 0) {
+						tabbable[currentIndex - 1].focus();
+					} else {
+						this.focus();
+					}
+				} else if (currentIndex !== -1 && currentIndex < tabbable.length - 1) {
+					$event.preventDefault();
+					tabbable[currentIndex + 1].focus();
+				} else {
+					// Leave Tab's default action in place: from the input it moves to the control after <ng-select>.
+					this.focus();
+					this.close();
+				}
+				break;
+			}
+			case KeyCode.Esc:
+				if (!this.isOpen() || this._manualOpen) {
+					return;
+				}
+				this.focus();
+				this.close();
+				$event.preventDefault();
+				break;
+			case KeyCode.ArrowDown:
+			case KeyCode.ArrowUp:
+				if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+					return;
+				}
+				this.focus();
+				if ($event.key === KeyCode.ArrowDown) {
+					this._handleArrowDown($event);
+				} else {
+					this._handleArrowUp($event);
+				}
+				break;
+		}
+	}
+
+	/**
 	 * Completes blur handling when focus leaves a dropdown control for an element outside
 	 * both the select host and the dropdown overlay (#2284).
 	 */
@@ -1920,12 +1995,16 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	 */
 	private _handleTab($event: KeyboardEvent) {
 		if (this.isOpen() === false) {
+			if (this.selectOnTab() && this.showAddTag) {
+				this.selectTag();
+				$event.preventDefault();
+				return;
+			}
 			if (this.showClear() && !$event.shiftKey && this.tabFocusOnClear()) {
 				this.focusOnClear();
 				$event.preventDefault();
-			} else if (!this.addTag()) {
-				return;
 			}
+			return;
 		}
 
 		if (this.selectOnTab()) {
@@ -1935,7 +2014,7 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 			} else if (this.showAddTag) {
 				this.selectTag();
 				$event.preventDefault();
-			} else {
+			} else if (!this._focusFirstHeaderFooterControl($event)) {
 				this.close();
 			}
 		} else {
@@ -1947,8 +2026,48 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 					return;
 				}
 			}
-			this.close();
+			if (!this._focusFirstHeaderFooterControl($event)) {
+				this.close();
+			}
 		}
+	}
+
+	/**
+	 * Moves focus from the search input to the first focusable header/footer control.
+	 *
+	 * @param $event - The Tab keydown event.
+	 * @returns Whether focus moved into the dropdown.
+	 *
+	 * @since 24.3.0
+	 */
+	private _focusFirstHeaderFooterControl($event: KeyboardEvent): boolean {
+		if (!this.isOpen() || !this.tabFocusOnHeaderFooter() || $event.shiftKey) {
+			return false;
+		}
+		const [first] = this._getHeaderFooterTabbables();
+		if (!first) {
+			return false;
+		}
+		first.focus();
+		$event.preventDefault();
+		return true;
+	}
+
+	/**
+	 * Collects the tabbable elements rendered by the header and footer templates, in DOM order.
+	 *
+	 * @returns The tabbable header/footer elements.
+	 *
+	 * @since 24.3.0
+	 */
+	private _getHeaderFooterTabbables(): HTMLElement[] {
+		const overlayEl = this.dropdownOverlayRef?.overlayElement;
+		if (!overlayEl) {
+			return [];
+		}
+		return Array.from(overlayEl.querySelectorAll<HTMLElement>('.ng-dropdown-header, .ng-dropdown-footer')).flatMap((container) =>
+			this._getTabbableElements(container),
+		);
 	}
 
 	/**

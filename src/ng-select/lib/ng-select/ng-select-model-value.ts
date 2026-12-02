@@ -95,8 +95,14 @@ export function selectedItemsToModel(
 			return item.value;
 		}
 		if (item.children) {
-			const groupKey = options.hasGroupValue ? options.bindValue : (options.groupBy as string);
-			return item.value[groupKey || (options.groupBy as string)];
+			if (options.hasGroupValue) {
+				return resolveNested(item.value, options.bindValue);
+			}
+			const boundValue = resolveNested(item.value, options.bindValue);
+			if (isDefined(boundValue)) {
+				return boundValue;
+			}
+			return item.value?.[options.groupBy as string];
 		}
 		return resolveNested(item.value, options.bindValue);
 	});
