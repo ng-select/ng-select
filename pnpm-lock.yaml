@@ -5,11 +5,11 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@analogjs/astro-angular@2.8.0-beta.11>@angular/animations': '-'
+  '@analogjs/astro-angular@2.9.8>@angular/animations': '-'
   esbuild: 0.28.0
 
 patchedDependencies:
-  '@analogjs/astro-angular@2.8.0-beta.11': c55deb647668d0661e5df55c50b56bd425c79b2d58b5586200b6c01f5711d788
+  '@analogjs/astro-angular@2.9.8': 40be51ebea2d42bc5baae322464d723d7534e247897e6d138379ed53eeaf0c49
 
 importers:
 
@@ -56,11 +56,11 @@ importers:
         version: 0.16.3
     devDependencies:
       '@analogjs/astro-angular':
-        specifier: ^2.8.0-beta.11
-        version: 2.8.0-beta.11(patch_hash=c55deb647668d0661e5df55c50b56bd425c79b2d58b5586200b6c01f5711d788)(93fa81a81a91dea8795e54437a5e27d7)
+        specifier: ^2.9.8
+        version: 2.9.8(patch_hash=40be51ebea2d42bc5baae322464d723d7534e247897e6d138379ed53eeaf0c49)(93fa81a81a91dea8795e54437a5e27d7)
       '@analogjs/vite-plugin-angular':
-        specifier: ^2.8.0-beta.11
-        version: 2.8.0-beta.11(@angular/build@22.3.0(c1065c789888694ab8a249c28f11b588))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
+        specifier: ^2.9.8
+        version: 2.9.8(@angular/build@22.3.0(c1065c789888694ab8a249c28f11b588))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
       '@angular/build':
         specifier: ^22.3.0
         version: 22.3.0(c1065c789888694ab8a249c28f11b588)
@@ -152,8 +152,8 @@ packages:
     resolution: {integrity: sha512-30iZtAPgz+LTIYoeivqYo853f02jBYSd5uGnGpkFV0M3xOt9aN73erkgYAmZU43x4VfqcnLxW9Kpg3R5LC4YYw==}
     engines: {node: '>=6.0.0'}
 
-  '@analogjs/astro-angular@2.8.0-beta.11':
-    resolution: {integrity: sha512-HzCnEN24AFkQ3gpwh1JE6+pcC73Bye23nDZll2BwbNk7G9ehpLI4jXAVosSb4d0Mti4A60V6VWKtCh3CnO750Q==}
+  '@analogjs/astro-angular@2.9.8':
+    resolution: {integrity: sha512-t14RiCy+QeBa3fXtEh6ZfHZtGvhSusrA99NpJgOmElg72c2BlDlehPprmHeXCqg1MqAiWLIHoDG4dKn8IuoiyQ==}
     peerDependencies:
       '@angular/build': '>=20.0.0 || ^22.0.0'
       '@angular/common': '>=20.0.0 || ^22.0.0'
@@ -166,8 +166,8 @@ packages:
       rxjs: ^7.8.0
       tslib: ^2.4.0
 
-  '@analogjs/vite-plugin-angular@2.8.0-beta.11':
-    resolution: {integrity: sha512-XLvFBE9RFMkPbvewSmvajsGiVN+W3/bgZKRE7ozY3XR8zG7Coyq3bBh7sZJvw1jkQrKZbgRDOriXE0FFXpc9Yg==}
+  '@analogjs/vite-plugin-angular@2.9.8':
+    resolution: {integrity: sha512-r3J7uNVo9T9LTonY5hr/Df8nRM1APJa8laQ3IM14HahBa4WZ1vYVCpDb4xfP1yTn0UPVgJg56e7EkIAfXeX/wQ==}
     peerDependencies:
       '@angular-devkit/build-angular': ^17.0.0 || ^18.0.0 || ^19.0.0 || ^20.0.0 || ^21.0.0 || ^22.0.0
       '@angular/build': ^18.0.0 || ^19.0.0 || ^20.0.0 || ^21.0.0 || ^22.0.0
@@ -1545,13 +1545,6 @@ packages:
   '@napi-rs/nice@1.1.1':
     resolution: {integrity: sha512-xJIPs+bYuc9ASBl+cvGsKbGrJmS6fAKaSZCnT0lhahT5rhA2VVy9/EcIgd2JhtEuFOJNx7UHNn/qiTPTY4nrQw==}
     engines: {node: '>= 10'}
-
-  '@napi-rs/wasm-runtime@1.2.4':
-    resolution: {integrity: sha512-AJxoUD2/15ESHbvpcyjU274nsAPLuOtPHCk0vKJM5pj//Fg/B1FXNWjPnXTT9PymCYYiHo4zPj0ZomXBKhoy7g==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
-    peerDependencies:
-      '@emnapi/core': ^1.7.1 || ^2.0.0-alpha.4
-      '@emnapi/runtime': ^1.7.1 || ^2.0.0-alpha.4
 
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
@@ -5716,9 +5709,9 @@ snapshots:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@analogjs/astro-angular@2.8.0-beta.11(patch_hash=c55deb647668d0661e5df55c50b56bd425c79b2d58b5586200b6c01f5711d788)(93fa81a81a91dea8795e54437a5e27d7)':
+  '@analogjs/astro-angular@2.9.8(patch_hash=40be51ebea2d42bc5baae322464d723d7534e247897e6d138379ed53eeaf0c49)(93fa81a81a91dea8795e54437a5e27d7)':
     dependencies:
-      '@analogjs/vite-plugin-angular': 2.8.0-beta.11(@angular/build@22.3.0(c1065c789888694ab8a249c28f11b588))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
+      '@analogjs/vite-plugin-angular': 2.9.8(@angular/build@22.3.0(c1065c789888694ab8a249c28f11b588))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
       '@angular/build': 22.3.0(c1065c789888694ab8a249c28f11b588)
       '@angular/common': 22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
       '@angular/compiler': 22.3.2
@@ -5736,7 +5729,7 @@ snapshots:
       - '@emnapi/runtime'
       - vite
 
-  '@analogjs/vite-plugin-angular@2.8.0-beta.11(@angular/build@22.3.0(c1065c789888694ab8a249c28f11b588))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))':
+  '@analogjs/vite-plugin-angular@2.9.8(@angular/build@22.3.0(c1065c789888694ab8a249c28f11b588))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))':
     dependencies:
       magic-string: 0.30.21
       obug: 2.2.1
@@ -6996,13 +6989,6 @@ snapshots:
       '@napi-rs/nice-win32-x64-msvc': 1.1.1
     optional: true
 
-  '@napi-rs/wasm-runtime@1.2.4(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
-    dependencies:
-      '@emnapi/core': 2.0.0-beta.2
-      '@emnapi/runtime': 2.0.0-beta.2
-      '@tybys/wasm-util': 0.10.3
-    optional: true
-
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
       '@emnapi/core': 2.0.0-beta.2
@@ -7028,6 +7014,13 @@ snapshots:
     dependencies:
       '@emnapi/core': 2.0.0-alpha.6
       '@emnapi/runtime': 2.0.0-alpha.6
+      '@tybys/wasm-util': 0.10.3
+    optional: true
+
+  '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
+    dependencies:
+      '@emnapi/core': 2.0.0-beta.2
+      '@emnapi/runtime': 2.0.0-beta.2
       '@tybys/wasm-util': 0.10.3
     optional: true
 
@@ -7200,7 +7193,7 @@ snapshots:
 
   '@oxc-parser/binding-wasm32-wasi@0.121.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.2.4(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -8752,6 +8745,10 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.5
 
+  fdir@6.5.0(picomatch@4.0.7):
+    optionalDependencies:
+      picomatch: 4.0.7
+
   fflate@0.8.3: {}
 
   figures@2.0.0:
@@ -10151,7 +10148,7 @@ snapshots:
   rehype-stringify@10.0.1:
     dependencies:
       '@types/hast': 3.0.5
-      hast-util-to-html: 9.0.5
+      hast-util-to-html: 9.0.7
       unified: 11.0.5
 
   rehype@13.0.2:
@@ -10744,8 +10741,8 @@ snapshots:
 
   tinyglobby@0.2.17:
     dependencies:
-      fdir: 6.5.0(picomatch@4.0.5)
-      picomatch: 4.0.5
+      fdir: 6.5.0(picomatch@4.0.7)
+      picomatch: 4.0.7
 
   tinyps@0.5.2: {}
 
