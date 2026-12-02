@@ -5,6 +5,8 @@ allowBuilds:
   msgpackr-extract: true
 
 overrides:
+  # The Astro integration declares this peer, but its renderer does not use it.
+  '@analogjs/astro-angular@2.8.0-beta.11>@angular/animations': '-'
   esbuild: '0.28.0'
 minimumReleaseAge: 1
 patchedDependencies:
