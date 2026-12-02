@@ -14,10 +14,15 @@
 			"prefix": "lib",
 			"architect": {
 				"build": {
-					"builder": "@angular/build:ng-packagr",
+					"builder": "@angular/build:library",
 					"options": {
 						"tsConfig": "src/ng-select/tsconfig.lib.json",
-						"project": "src/ng-select/ng-package.json"
+						"outputPath": "dist/ng-select"
+					},
+					"configurations": {
+						"development": {
+							"compilationMode": "full"
+						}
 					}
 				},
 				"test-build": {
@@ -71,10 +76,15 @@
 			"prefix": "lib",
 			"architect": {
 				"build": {
-					"builder": "@angular/build:ng-packagr",
+					"builder": "@angular/build:library",
 					"options": {
 						"tsConfig": "src/ng-option-highlight/tsconfig.lib.json",
-						"project": "src/ng-option-highlight/ng-package.json"
+						"outputPath": "dist/ng-option-highlight"
+					},
+					"configurations": {
+						"development": {
+							"compilationMode": "full"
+						}
 					}
 				},
 				"test-build": {

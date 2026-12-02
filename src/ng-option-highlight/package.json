@@ -1,5 +1,8 @@
 {
 	"name": "@ng-select/ng-option-highlight",
+	"exports": {
+		".": "./public-api.ts"
+	},
 	"version": "23.6.0",
 	"author": "@ng-select/ng-select",
 	"license": "MIT",
