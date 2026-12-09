@@ -67,10 +67,13 @@ export default defineConfig({
 	trailingSlash: 'ignore',
 	integrations: [
 		angular({
+			useAngularHydration: false,
+			strictStylePlacement: false,
+			// Leave the demo source snippets for Vite's raw loader.
+			transformFilter: (_code, id) => !id.includes('?raw') && ANGULAR_PATHS.some((p) => id.includes(p)),
 			vite: {
 				tsconfig: `${siteRoot}tsconfig.app.json`,
 				inlineStylesExtension: 'scss',
-				transformFilter: (_code, id) => ANGULAR_PATHS.some((p) => id.includes(p)),
 			},
 		}),
 		contentMarkdown(),
