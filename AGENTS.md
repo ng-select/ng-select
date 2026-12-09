@@ -176,6 +176,6 @@ scripts/generate-llms.mjs
 
 ## Tooling Notes
 
-- `pnpm-workspace.yaml` `patchedDependencies` patches `@analogjs/astro-angular` (`patches/`); re-check the patch when upgrading it.
+- `pnpm-workspace.yaml` excludes the unused `@angular/animations` peer of `@analogjs/astro-angular`; re-check the version-scoped override when upgrading Analog.
 - `tsconfig.json` path aliases map `@ng-select/ng-select`, `@ng-select/ng-option-highlight`, and `@examples/*` to source.
 - IDEs: use pnpm, the workspace `eslint.config.js`, and Prettier (`.prettierrc.json`).

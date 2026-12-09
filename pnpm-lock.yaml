@@ -5,11 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@analogjs/astro-angular@3.0.1>@angular/animations': '-'
+  '@analogjs/astro-angular@3.1.0>@angular/animations': '-'
   esbuild: 0.28.0
-
-patchedDependencies:
-  '@analogjs/astro-angular@3.0.1': 01b14a1628d6435cbc7cb6d4d05426ab3e15bac69b272b401689034d07c77553
 
 importers:
 
@@ -56,11 +53,11 @@ importers:
         version: 0.16.3
     devDependencies:
       '@analogjs/astro-angular':
-        specifier: ^3.0.1
-        version: 3.0.1(patch_hash=01b14a1628d6435cbc7cb6d4d05426ab3e15bac69b272b401689034d07c77553)(2dcfa69a79cde64f245d4c0241f2eb0d)
+        specifier: ^3.1.0
+        version: 3.1.0(2dcfa69a79cde64f245d4c0241f2eb0d)
       '@analogjs/vite-plugin-angular':
-        specifier: ^3.0.1
-        version: 3.0.1(@angular/build@22.3.0(717ca42ecd26159495369cb689fff86c))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
+        specifier: ^3.1.0
+        version: 3.1.0(@angular/build@22.3.0(717ca42ecd26159495369cb689fff86c))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
       '@angular/build':
         specifier: ^22.3.0
         version: 22.3.0(717ca42ecd26159495369cb689fff86c)
@@ -152,8 +149,8 @@ packages:
     resolution: {integrity: sha512-30iZtAPgz+LTIYoeivqYo853f02jBYSd5uGnGpkFV0M3xOt9aN73erkgYAmZU43x4VfqcnLxW9Kpg3R5LC4YYw==}
     engines: {node: '>=6.0.0'}
 
-  '@analogjs/astro-angular@3.0.1':
-    resolution: {integrity: sha512-ZF+GLYnwMUlU1B9tauIx+KR1SneUmh4UQV7MacxLyJhNWUENLPiduSTjPlsUgoyFyW8yi+dqgttBCL1pX9oYaA==}
+  '@analogjs/astro-angular@3.1.0':
+    resolution: {integrity: sha512-uaJq7WDVN2OicFjGhWkFIvhQZGJbeRfKUNnpUxDjMVepXa+FylslsOd3aYWKfe0MemtsMG1EhGGj7ZW1BnICnA==}
     peerDependencies:
       '@angular/build': ^20.0.0 || ^21.0.0 || ^22.0.0
       '@angular/common': ^20.0.0 || ^21.0.0 || ^22.0.0
@@ -167,8 +164,8 @@ packages:
       tslib: ^2.4.0
       vite: ^6.0.0 || ^7.0.0 || ^8.0.0
 
-  '@analogjs/vite-plugin-angular@3.0.1':
-    resolution: {integrity: sha512-1UzuPJYXxcOeENljFMzDnLHFuzZQL26BTfD674sNMqggZIxr9YZQjM4oJ3KxcGDj21h2DnitPFXIPlgqMvfBUQ==}
+  '@analogjs/vite-plugin-angular@3.1.0':
+    resolution: {integrity: sha512-mX/IxHBlPq99Ophj6f0RgdkCLxgjCcjBftbd1QJOpw2Km8ka1RRw6VNSLacY61OvS1pORCfzgR2wUObysp2ong==}
     peerDependencies:
       '@angular/build': ^20.0.0 || ^21.0.0 || ^22.0.0
       vite: '*'
@@ -5822,9 +5819,9 @@ snapshots:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@analogjs/astro-angular@3.0.1(patch_hash=01b14a1628d6435cbc7cb6d4d05426ab3e15bac69b272b401689034d07c77553)(2dcfa69a79cde64f245d4c0241f2eb0d)':
+  '@analogjs/astro-angular@3.1.0(2dcfa69a79cde64f245d4c0241f2eb0d)':
     dependencies:
-      '@analogjs/vite-plugin-angular': 3.0.1(@angular/build@22.3.0(717ca42ecd26159495369cb689fff86c))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
+      '@analogjs/vite-plugin-angular': 3.1.0(@angular/build@22.3.0(717ca42ecd26159495369cb689fff86c))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))
       '@angular/build': 22.3.0(717ca42ecd26159495369cb689fff86c)
       '@angular/common': 22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
       '@angular/compiler': 22.3.2
@@ -5841,7 +5838,7 @@ snapshots:
       - '@emnapi/core'
       - '@emnapi/runtime'
 
-  '@analogjs/vite-plugin-angular@3.0.1(@angular/build@22.3.0(717ca42ecd26159495369cb689fff86c))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))':
+  '@analogjs/vite-plugin-angular@3.1.0(@angular/build@22.3.0(717ca42ecd26159495369cb689fff86c))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))':
     dependencies:
       es-toolkit: 1.53.2
       magic-string: 0.30.21

@@ -6,8 +6,6 @@ allowBuilds:
 
 overrides:
   # The Astro integration declares this peer, but its renderer does not use it.
-  '@analogjs/astro-angular@3.0.1>@angular/animations': '-'
+  '@analogjs/astro-angular@3.1.0>@angular/animations': '-'
   esbuild: '0.28.0'
 minimumReleaseAge: 1
-patchedDependencies:
-  '@analogjs/astro-angular@3.0.1': patches/@analogjs__astro-angular@3.0.1.patch
