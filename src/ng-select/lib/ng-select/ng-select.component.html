@@ -215,5 +215,7 @@
 		} @else if (itemsList.markedItem) {
 			{{ itemsList.markedItem.label }}
 		}
+	} @else if (focused && !multiple() && !editableSearchTerm() && hasValue) {
+		{{ selectedItems[0].label }}
 	}
 </div>

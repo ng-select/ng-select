@@ -321,6 +321,49 @@ describe('NgSelectComponent', () => {
 		});
 
 		describe('aria-live region', () => {
+			it('should report the selected label after Enter closes a focused single select (issue #2937)', async () => {
+				const fixture = createTestingModule(NgSelectTestComponent, `<ng-select [items]="cities" bindLabel="name" [(ngModel)]="selectedCity"></ng-select>`);
+				await tickAndDetectChanges(fixture);
+				const select = fixture.componentInstance.select();
+				const input = select.searchInput().nativeElement;
+				input.focus();
+				for (const key of [KeyCode.ArrowDown, KeyCode.ArrowDown, KeyCode.Enter]) {
+					triggerKeyDownEvent(getNgSelectElement(fixture), key);
+					await tickAndDetectChanges(fixture);
+				}
+
+				expect(select.isOpen()).toBe(false);
+				expect(input.value).toBe('');
+				expect(liveRegionText(fixture)).toBe('London');
+
+				input.blur();
+				await tickAndDetectChanges(fixture);
+				expect(liveRegionText(fixture)).toBe('');
+				input.focus();
+				await tickAndDetectChanges(fixture);
+				expect(liveRegionText(fixture)).toBe('London');
+				select.handleClearClick();
+				await tickAndDetectChanges(fixture);
+				expect(liveRegionText(fixture)).toBe('');
+			});
+
+			for (const mode of ['multiple', 'editableSearchTerm']) {
+				it(`should not repeat the selected label in the collapsed status with ${mode}`, async () => {
+					const fixture = createTestingModule(NgSelectTestComponent, `<ng-select [items]="cities" bindLabel="name" [${mode}]="true"></ng-select>`);
+					await tickAndDetectChanges(fixture);
+					const select = fixture.componentInstance.select();
+					select.searchInput().nativeElement.focus();
+					triggerKeyDownEvent(getNgSelectElement(fixture), KeyCode.ArrowDown);
+					await tickAndDetectChanges(fixture);
+					triggerKeyDownEvent(getNgSelectElement(fixture), KeyCode.Enter);
+					await tickAndDetectChanges(fixture);
+
+					expect(select.isOpen()).toBe(false);
+					expect(select.hasValue).toBe(true);
+					expect(liveRegionText(fixture)).toBe('');
+				});
+			}
+
 			it('should announce typeToSearchText when type to search is shown', async () => {
 				const fixture = createTestingModule(
 					NgSelectTestComponent,

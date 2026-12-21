@@ -605,7 +605,7 @@ export class BindingsDefaultExampleComponent implements OnInit {
 ```html title="bindings-default-example.component.html"
 <p>By default ng-select binds to default <b>label</b> property for display, and keeps whole <b>object</b> as selected value</p>
 
-<ng-select [items]="defaultBindingsList" [(ngModel)]="selectedCity"> </ng-select>
+<ng-select ariaLabel="City" [items]="defaultBindingsList" [(ngModel)]="selectedCity"> </ng-select>
 
 <br />
 Selected city object: {{ selectedCity | json }}
