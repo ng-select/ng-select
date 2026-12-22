@@ -60,6 +60,20 @@ function contentMarkdown() {
 	};
 }
 
+/** Analog unrefs its Sass process mid-compile, so without a live timer Node can exit 0 before the build ends. */
+function keepBuildAlive() {
+	let timer;
+	return {
+		name: 'ng-select-docs:keep-build-alive',
+		hooks: {
+			'astro:config:setup': ({ command }) => {
+				if (command === 'build') timer = setInterval(() => {}, 1000);
+			},
+			'astro:build:done': () => clearInterval(timer),
+		},
+	};
+}
+
 export default defineConfig({
 	site: 'https://ng-select.github.io',
 	base: BASE,
@@ -109,6 +123,7 @@ export default defineConfig({
 				ThemeSelect: './src/components/ThemeSelect.astro',
 			},
 		}),
+		keepBuildAlive(),
 	],
 	vite: {
 		// lightningcss rejects one of the compiled Angular component stylesheets; esbuild (what the Angular CLI uses) is fine.
