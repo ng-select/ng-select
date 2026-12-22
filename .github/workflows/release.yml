@@ -41,14 +41,11 @@ jobs:
         run: npx semantic-release
 
       - name: publish @ng-select/ng-option-highlight
-        # semantic-release only publishes @ng-select/ng-select (pkgRoot dist/ng-select).
-        # It stamps the new version into dist/ng-select/package.json only when it actually
-        # releases, so publish the highlight package only when that version is live on npm
-        # and the highlight package doesn't have it yet.
+        # semantic-release stamps the new version into dist only when it releases; npm can take minutes to list it.
         run: |
           VERSION=$(jq -r .version ./dist/ng-select/package.json)
 
-          if [ "$(npm view @ng-select/ng-select version)" != "$VERSION" ]; then
+          if [ "$VERSION" = "$(jq -r .version ./src/ng-select/package.json)" ]; then
             echo "No new @ng-select/ng-select release this run (dist has $VERSION); skipping publish."
             exit 0
           fi
