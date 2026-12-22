@@ -1287,6 +1287,24 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	}
 
 	/**
+	 * Keeps the selected label held by the closed input out of the search term.
+	 *
+	 * @param $event - The DOM event to process.
+	 */
+	protected onBeforeInput($event: InputEvent) {
+		// Not checking `hasValue`: Backspace clears the model before the label leaves the DOM
+		if (this.isOpen() || this.searchTerm) {
+			return;
+		}
+		if ($event.inputType.startsWith('insert')) {
+			// Typed text replaces the label
+			this.searchInput().nativeElement.select();
+		} else {
+			$event.preventDefault();
+		}
+	}
+
+	/**
 	 * Handles focus entering the search input.
 	 *
 	 * @param $event - The DOM event to process.

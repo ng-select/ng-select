@@ -8,7 +8,13 @@ import { NgSelectComponent } from '@ng-select/ng-select';
 	imports: [FormField, NgSelectComponent],
 	template: `
 		<div class="hero-demo">
-			<ng-select [items]="demoCities" bindLabel="name" bindValue="id" placeholder="Try me — select a city" [formField]="demoForm.cityId" />
+			<ng-select
+				[items]="demoCities"
+				bindLabel="name"
+				bindValue="id"
+				placeholder="Try me — select a city"
+				ariaLabel="Select a city"
+				[formField]="demoForm.cityId" />
 		</div>
 	`,
 })
