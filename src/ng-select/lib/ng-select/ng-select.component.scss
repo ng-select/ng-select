@@ -31,6 +31,11 @@
 		}
 	}
 
+	// The closed input holds the selected label for screen readers; `.ng-value` already shows it
+	&.ng-select-single:not(.ng-select-opened):not(.ng-select-filtered) > .ng-has-value > .ng-value-container > .ng-input {
+		opacity: 0;
+	}
+
 	// When search is disabled the input is still present for focus/ARIA, but it must not
 	// intercept clicks intended for the selected value (text selection / copy).
 	&:not(.ng-select-searchable) {

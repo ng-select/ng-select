@@ -45,6 +45,7 @@
 		<div class="ng-input">
 			<input
 				#searchInput
+				(beforeinput)="onBeforeInput($event)"
 				(blur)="onInputBlur($event)"
 				(change)="$event.stopPropagation()"
 				(compositionend)="onCompositionEnd(searchInput.value)"
@@ -59,7 +60,7 @@
 				[attr.tabindex]="tabIndex()"
 				[disabled]="disabled()"
 				[readOnly]="!searchable() || itemsList.maxItemsSelected"
-				[value]="searchTerm ?? ''"
+				[value]="searchTerm || (!isOpen() && !multiple() && selectedItems[0]?.label) || ''"
 				aria-autocomplete="list"
 				role="combobox" />
 		</div>

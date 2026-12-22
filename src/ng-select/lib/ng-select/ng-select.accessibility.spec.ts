@@ -2,7 +2,7 @@ import { Component, viewChild } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import { getNgSelectElement, tickAndDetectChanges, triggerKeyDownEvent } from '../../testing/helpers';
 import { KeyCode } from '../types/ng-select.types';
 import { NgSelectComponent } from './ng-select.component';
@@ -363,6 +363,83 @@ describe('NgSelectComponent', () => {
 				await tickAndDetectChanges(fixture);
 				expect(liveRegionText(fixture)).toBe('London');
 			});
+		});
+
+		describe('closed combobox value (issue #2937)', () => {
+			async function createWithLondon(attrs = '') {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" ${attrs} [(ngModel)]="selectedCity"></ng-select>`,
+				);
+				fixture.componentInstance.selectedCity = fixture.componentInstance.cities[1];
+				await tickAndDetectChanges(fixture);
+				await tickAndDetectChanges(fixture);
+				const select = fixture.componentInstance.select();
+				const input = select.searchInput().nativeElement;
+				input.focus();
+				return { fixture, select, input };
+			}
+
+			for (const searchable of [true, false]) {
+				it(`should expose the picked label once the dropdown closes (searchable: ${searchable})`, async () => {
+					const { fixture, input } = await createWithLondon(`[searchable]="${searchable}"`);
+					expect(input.value).toBe('London');
+					expect(getComputedStyle(input.parentElement).opacity).toBe('0');
+
+					await userEvent.keyboard('{Enter}');
+					await tickAndDetectChanges(fixture);
+					expect(input.value).toBe('');
+					expect(getComputedStyle(input.parentElement).opacity).toBe(searchable ? '1' : '0');
+
+					await userEvent.keyboard('{ArrowUp}{Enter}');
+					await tickAndDetectChanges(fixture);
+					expect(input.value).toBe('New York');
+					expect(getComputedStyle(input.parentElement).opacity).toBe('0');
+				});
+			}
+
+			it('should keep the input empty in multiple mode', async () => {
+				const fixture = createTestingModule(
+					NgSelectTestComponent,
+					`<ng-select [items]="cities" bindLabel="name" [multiple]="true" [(ngModel)]="selectedCities"></ng-select>`,
+				);
+				fixture.componentInstance.selectedCities = [fixture.componentInstance.cities[1]];
+				await tickAndDetectChanges(fixture);
+				await tickAndDetectChanges(fixture);
+
+				const select = fixture.componentInstance.select();
+				expect(select.selectedItems.length).toBe(1);
+				expect(select.searchInput().nativeElement.value).toBe('');
+			});
+
+			for (const searchWhileComposing of [true, false]) {
+				it(`should replace the label with composed text (searchWhileComposing: ${searchWhileComposing})`, async () => {
+					const { fixture, input } = await createWithLondon(`[searchWhileComposing]="${searchWhileComposing}"`);
+					for (const text of ['n', 'ne']) {
+						await (cdp() as any).send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+						await tickAndDetectChanges(fixture);
+						expect(input.value).toBe(text);
+					}
+				});
+			}
+
+			it('should replace the label with typed text', async () => {
+				const { fixture, select, input } = await createWithLondon();
+				input.setSelectionRange(2, 2);
+				await userEvent.keyboard('t');
+				await tickAndDetectChanges(fixture);
+				expect(select.searchTerm).toBe('t');
+			});
+
+			for (const clearOnBackspace of [true, false]) {
+				it(`should not search on backspace (clearOnBackspace: ${clearOnBackspace})`, async () => {
+					const { fixture, select, input } = await createWithLondon(`[clearOnBackspace]="${clearOnBackspace}"`);
+					await userEvent.keyboard('{Backspace}');
+					await tickAndDetectChanges(fixture);
+					expect(input.value).toBe(clearOnBackspace ? '' : 'London');
+					expect(select.isOpen()).toBeFalsy();
+				});
+			}
 		});
 
 		describe('multiple select marked item on open', () => {
