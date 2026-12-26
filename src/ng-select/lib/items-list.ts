@@ -277,9 +277,9 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	findByLabel(term: string) {
-		term = searchHelper.stripSpecialChars(term).toLocaleLowerCase();
+		term = searchHelper.stripSpecialChars(term).toLowerCase();
 		return this.filteredItems.find((item) => {
-			const label = searchHelper.stripSpecialChars(item.label).toLocaleLowerCase();
+			const label = searchHelper.stripSpecialChars(item.label).toLowerCase();
 			return label.substr(0, term.length) === term;
 		});
 	}
@@ -298,7 +298,7 @@ export class ItemsList {
 		}
 
 		this._filteredItems = [];
-		term = this._ngSelect.searchFn() ? term : searchHelper.stripSpecialChars(term).toLocaleLowerCase();
+		term = this._ngSelect.searchFn() ? term : searchHelper.stripSpecialChars(term).toLowerCase();
 		const match = this._ngSelect.searchFn() || this._defaultSearchFn;
 		const hideSelected = this._ngSelect.hideSelected();
 
@@ -549,7 +549,7 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	private _defaultSearchFn(search: string, opt: NgOption) {
-		const label = searchHelper.stripSpecialChars(opt.label).toLocaleLowerCase();
+		const label = searchHelper.stripSpecialChars(opt.label).toLowerCase();
 		return label.indexOf(search) > -1;
 	}
 
