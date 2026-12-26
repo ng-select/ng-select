@@ -1,6 +1,6 @@
 import { ComponentRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ItemsList } from './items-list';
 import { NgSelectComponent } from './ng-select/ng-select.component';
 import { provideNgSelect } from './ng-select.module';
@@ -485,6 +485,32 @@ describe('ItemsList', () => {
 			list.select(list.items[0]); // select group;
 			list.filter('K1');
 			expect(list.filteredItems.length).toBe(0);
+		});
+	});
+
+	describe('case-insensitive matching in a Turkish browser', () => {
+		let list: ItemsList;
+
+		beforeEach(async () => {
+			const { component, componentRef } = await ngSelectFactory();
+			componentRef.setInput('bindLabel', 'label');
+			list = itemsListFactory(component);
+			// Lowercase the way a Turkish browser does, where "I" becomes "ı".
+			vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (this: string) {
+				return this.replaceAll('I', 'ı').toLowerCase();
+			});
+			list.setItems([{ label: 'INBOX' }, { label: 'Istanbul' }]);
+		});
+
+		afterEach(() => vi.restoreAllMocks());
+
+		it('should filter regardless of the case of "i"', () => {
+			list.filter('inbox');
+			expect(list.filteredItems.map((item) => item.label)).toEqual(['INBOX']);
+		});
+
+		it('should find by label regardless of the case of "i"', () => {
+			expect(list.findByLabel('ista')?.label).toBe('Istanbul');
 		});
 	});
 
