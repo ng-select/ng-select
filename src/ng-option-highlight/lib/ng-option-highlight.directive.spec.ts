@@ -55,6 +55,45 @@ class OnPushSignalLabelTestComponent {
 	readonly label = signal('');
 }
 
+@Component({
+	template: `
+		<span id="interactive-label" [ngOptionHighlight]="term()">
+			<button (click)="hits.set(hits() + 1)">{{ label() }}</button>
+		</span>
+		<span id="conditional-label" [ngOptionHighlight]="term()"
+			>{{ label() }}
+			@if (code()) {
+				({{ code() }})
+			}
+		</span>
+		<span id="list-label" [ngOptionHighlight]="term()">
+			@for (part of parts(); track part) {
+				{{ part }}
+			}
+		</span>
+		<span id="embedded-label" [ngOptionHighlight]="term()">
+			@if (true) {
+				{{ detail() }}
+			}
+		</span>
+		<span id="outer-label" [ngOptionHighlight]="term()">
+			<i>{{ label() }}</i>
+			<b id="inner-label" [ngOptionHighlight]="innerTerm()">{{ label() }}</b>
+		</span>
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [NgOptionHighlightDirective],
+})
+class LiveContentTestComponent {
+	readonly term = signal('');
+	readonly label = signal('Apple');
+	readonly code = signal('');
+	readonly parts = signal(['Apple', 'Apricot']);
+	readonly detail = signal('Apple');
+	readonly innerTerm = signal('');
+	readonly hits = signal(0);
+}
+
 /**
  * Zone/zoneless parity shim (same as ng-select's testing/helpers.ts): in a zoneless
  * TestBed, fixture.detectChanges() only renders views Angular knows are dirty, so plain
@@ -320,5 +359,162 @@ describe('NgOptionHighlightDirective with OnPush signals', () => {
 		fixture.componentInstance.label.set('Chili');
 		fixture.detectChanges();
 		expect(span.innerHTML).toBe('<span class="highlighted">Ch</span>ili');
+	});
+});
+
+describe('NgOptionHighlightDirective with live content', () => {
+	let fixture: ComponentFixture<LiveContentTestComponent>;
+	let component: LiveContentTestComponent;
+
+	const query = (selector: string): HTMLElement => fixture.nativeElement.querySelector(selector);
+	const visibleText = (selector: string): string => query(selector).textContent.replace(/\s+/g, ' ').trim();
+
+	beforeEach(() => {
+		fixture = TestBed.configureTestingModule({
+			imports: [LiveContentTestComponent],
+		}).createComponent(LiveContentTestComponent);
+		component = fixture.componentInstance;
+		fixture.detectChanges();
+	});
+
+	it('should keep event bindings of nested elements while highlighting', () => {
+		query('#interactive-label button').click();
+		expect(component.hits()).toBe(1);
+
+		component.term.set('App');
+		fixture.detectChanges();
+		expect(query('#interactive-label button').innerHTML).toBe('<span class="highlighted">App</span>le');
+		query('#interactive-label button').click();
+		expect(component.hits()).toBe(2);
+
+		component.term.set('');
+		fixture.detectChanges();
+		expect(query('#interactive-label button').innerHTML).toBe('Apple');
+		query('#interactive-label button').click();
+		expect(component.hits()).toBe(3);
+	});
+
+	it('should keep nested elements in place and focused while the term changes', () => {
+		const button = query('#interactive-label button');
+		button.focus();
+
+		for (const term of ['a', 'app', 'le', 'none', '']) {
+			component.term.set(term);
+			fixture.detectChanges();
+			expect(query('#interactive-label button')).toBe(button);
+			expect(document.activeElement).toBe(button);
+			expect(button.textContent).toBe('Apple');
+		}
+	});
+
+	it('should keep the new label when the label changes and the term is cleared together', () => {
+		component.term.set('app');
+		fixture.detectChanges();
+		expect(query('#interactive-label button').innerHTML).toBe('<span class="highlighted">App</span>le');
+
+		component.label.set('Cherry');
+		component.term.set('');
+		fixture.detectChanges();
+		expect(query('#interactive-label button').innerHTML).toBe('Cherry');
+	});
+
+	it('should keep event bindings of nested elements when the label changes while highlighted', () => {
+		const button = query('#interactive-label button');
+		component.term.set('ap');
+		fixture.detectChanges();
+
+		component.label.set('Grape');
+		fixture.detectChanges();
+		expect(query('#interactive-label button')).toBe(button);
+		expect(button.innerHTML).toBe('Gr<span class="highlighted">ap</span>e');
+
+		button.click();
+		expect(component.hits()).toBe(1);
+		button.querySelector<HTMLElement>('.highlighted').click();
+		expect(component.hits()).toBe(2);
+	});
+
+	it('should render a new label that equals the unhighlighted part of the previous one', () => {
+		component.term.set('pple');
+		fixture.detectChanges();
+		expect(query('#interactive-label button').innerHTML).toBe('A<span class="highlighted">pple</span>');
+
+		component.label.set('A');
+		fixture.detectChanges();
+		expect(query('#interactive-label button').innerHTML).toBe('A');
+	});
+
+	it('should clear a highlighted label when it becomes empty', () => {
+		component.term.set('app');
+		fixture.detectChanges();
+
+		component.label.set('');
+		fixture.detectChanges();
+		expect(query('#interactive-label button').innerHTML).toBe('');
+	});
+
+	it('should add and remove conditional text while highlighted', () => {
+		component.term.set('a');
+		fixture.detectChanges();
+
+		component.code.set('AB');
+		fixture.detectChanges();
+		expect(visibleText('#conditional-label')).toBe('Apple (AB)');
+		expect(query('#conditional-label').querySelectorAll('.highlighted')).toHaveLength(2);
+
+		component.code.set('');
+		fixture.detectChanges();
+		expect(visibleText('#conditional-label')).toBe('Apple');
+		expect(query('#conditional-label').querySelectorAll('.highlighted')).toHaveLength(1);
+	});
+
+	it('should insert and reorder repeated text while highlighted', () => {
+		component.term.set('ap');
+		fixture.detectChanges();
+
+		component.parts.set(['Grape', 'Apricot', 'Apple']);
+		fixture.detectChanges();
+		expect(visibleText('#list-label')).toBe('Grape Apricot Apple');
+		expect(query('#list-label').querySelectorAll('.highlighted')).toHaveLength(3);
+	});
+
+	it('should update highlighted text when only an embedded view is refreshed', async () => {
+		fixture.autoDetectChanges();
+		component.term.set('ap');
+		await fixture.whenStable();
+		expect(query('#embedded-label').innerHTML).toContain('<span class="highlighted">Ap</span>ple');
+
+		component.detail.set('Grape');
+		await fixture.whenStable();
+		await expect.poll(() => query('#embedded-label').innerHTML).toContain('Gr<span class="highlighted">ap</span>e');
+		expect(visibleText('#embedded-label')).toBe('Grape');
+	});
+
+	it('should highlight text with the closest directive when directives are nested', async () => {
+		component.term.set('app');
+		component.innerTerm.set('le');
+		fixture.detectChanges();
+		await new Promise((resolve) => setTimeout(resolve));
+
+		expect(query('#outer-label i').innerHTML).toBe('<span class="highlighted">App</span>le');
+		expect(query('#inner-label').innerHTML).toBe('App<span class="highlighted">le</span>');
+
+		component.label.set('Apples');
+		fixture.detectChanges();
+		await new Promise((resolve) => setTimeout(resolve));
+
+		expect(query('#outer-label i').innerHTML).toBe('<span class="highlighted">App</span>les');
+		expect(query('#inner-label').innerHTML).toBe('App<span class="highlighted">le</span>s');
+	});
+
+	it('should highlight nested directives independently when terms are set initially', () => {
+		const initialFixture = TestBed.createComponent(LiveContentTestComponent);
+		initialFixture.componentInstance.term.set('app');
+		initialFixture.componentInstance.innerTerm.set('le');
+		initialFixture.detectChanges();
+
+		const outer: HTMLElement = initialFixture.nativeElement.querySelector('#outer-label');
+		expect(outer.querySelector('i').innerHTML).toBe('<span class="highlighted">App</span>le');
+		expect(outer.querySelector('#inner-label').innerHTML).toBe('App<span class="highlighted">le</span>');
 	});
 });
