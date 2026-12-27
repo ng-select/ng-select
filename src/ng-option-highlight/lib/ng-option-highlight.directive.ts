@@ -1,155 +1,142 @@
-import { afterNextRender, AfterContentChecked, Directive, effect, ElementRef, inject, input } from '@angular/core';
+import { afterNextRender, AfterContentChecked, Directive, effect, ElementRef, inject, input, OnDestroy } from '@angular/core';
 import { escapeRegExp, isDefined } from './utils';
+
+interface HighlightedText {
+	/** Text node owned by the consumer's template; stays in the DOM holding only the text before the first match. */
+	node: Text;
+	/** Full text of the node before highlighting. */
+	text: string;
+	/** Nodes rendered after `node` to display the rest of the text. */
+	added: ChildNode[];
+}
+
+/** Hosts of all directives; when nested, each text belongs to its closest host. */
+const highlightHosts = new WeakSet<Node>();
 
 /** Highlights the search term in an option's text. Accepts the search term; should be used on the option element. */
 @Directive({
 	selector: '[ngOptionHighlight]',
 	standalone: true,
 })
-export class NgOptionHighlightDirective implements AfterContentChecked {
+export class NgOptionHighlightDirective implements AfterContentChecked, OnDestroy {
 	private readonly element: HTMLElement = inject(ElementRef<HTMLElement>).nativeElement;
 
 	/** Search term to highlight in the host element's text content. */
 	public readonly term = input<string>('', { alias: 'ngOptionHighlight' });
 
-	private initialized = false;
-	private isHighlighted = false;
-	private originalNodes: Node[] = [];
-	private lastContent: string | null = null;
+	private highlightedTexts: HighlightedText[] = [];
 	private lastTerm: string | null = null;
+	/** Reports content changes made by anyone but this directive; created in the browser only. */
+	private contentObserver: MutationObserver | null = null;
 
-	private readonly _syncTermEffect = effect(() => {
-		this.term();
-		this._syncHighlight();
-	});
+	constructor() {
+		highlightHosts.add(this.element);
 
-	private readonly _afterInitialRender = afterNextRender(() => {
-		this.initialized = true;
-		this._syncHighlight();
-	});
+		effect(() => {
+			this.term();
+			this._syncHighlight();
+		});
+
+		afterNextRender(() => {
+			this.contentObserver = new MutationObserver((mutations) => this._syncHighlight(mutations));
+			this._syncHighlight();
+		});
+	}
 
 	ngAfterContentChecked(): void {
 		this._syncHighlight();
 	}
 
-	private _syncHighlight(): void {
-		if (!this.initialized) {
+	ngOnDestroy(): void {
+		this.contentObserver?.disconnect();
+		highlightHosts.delete(this.element);
+		this.highlightedTexts = [];
+	}
+
+	private _syncHighlight(deliveredMutations: MutationRecord[] = []): void {
+		if (!this.contentObserver) {
 			return;
 		}
 
-		const sourceNodes = this.isHighlighted ? this.originalNodes : (Array.from(this.element.childNodes) as Node[]);
 		const rawTerm = this.term();
 		const normalizedTerm = isDefined(rawTerm) ? String(rawTerm).trim() : '';
-		const content = this._readContentSignature(sourceNodes);
+		const mutations = [...deliveredMutations, ...this.contentObserver.takeRecords()].filter(({ target }) => this._ownsNode(target));
 
-		if (content === this.lastContent && normalizedTerm === this.lastTerm) {
+		if (normalizedTerm === this.lastTerm && mutations.length === 0) {
 			return;
 		}
 
-		this.lastContent = content;
 		this.lastTerm = normalizedTerm;
 
-		if (!normalizedTerm || !content) {
-			this._restoreOriginalNodes();
+		// Disconnected while rendering so the observer never reports our own changes
+		this.contentObserver.disconnect();
+		this._removeHighlight(mutations);
+
+		if (!normalizedTerm) {
 			return;
 		}
 
 		const alternationString = escapeRegExp(normalizedTerm).replace(/\s+/g, '|');
-		const termRegex = new RegExp(alternationString, 'gi');
-		const doc = this.element.ownerDocument;
-		const fragment = doc.createDocumentFragment();
-		for (const node of sourceNodes) {
-			fragment.appendChild(node.cloneNode(true));
-		}
-
-		let matched = false;
-		for (const child of Array.from(fragment.childNodes)) {
-			if (this._highlightNode(child, termRegex, doc)) {
-				matched = true;
-			}
-		}
-
-		if (!matched) {
-			this._restoreOriginalNodes();
-			return;
-		}
-
-		if (!this.isHighlighted) {
-			this.originalNodes = sourceNodes;
-		}
-		this.element.replaceChildren(fragment);
-		this.isHighlighted = true;
+		this._highlightNode(this.element, new RegExp(alternationString, 'gi'));
+		this.contentObserver.observe(this.element, { characterData: true, childList: true, subtree: true });
 	}
 
-	private _readContentSignature(nodes: Node[]): string {
-		if (nodes.length === 1 && nodes[0].nodeType === Node.TEXT_NODE) {
-			return (nodes[0] as Text).data;
+	private _ownsNode(node: Node): boolean {
+		let current: Node | null = node;
+		while (current && !highlightHosts.has(current)) {
+			current = current.parentNode;
 		}
-
-		let signature = '';
-		for (const node of nodes) {
-			if (node.nodeType === Node.TEXT_NODE) {
-				signature += (node as Text).data;
-			} else if (node.nodeType === Node.ELEMENT_NODE) {
-				signature += (node as Element).outerHTML;
-			}
-		}
-		return signature;
+		return !current || current === this.element;
 	}
 
-	private _highlightNode(node: Node, termRegex: RegExp, doc: Document): boolean {
+	private _highlightNode(node: Node, termRegex: RegExp): void {
 		if (node.nodeType === Node.TEXT_NODE) {
-			const text = (node as Text).data;
-			if (!text) {
-				return false;
-			}
-
-			termRegex.lastIndex = 0;
-			let match = termRegex.exec(text);
-			if (!match) {
-				return false;
-			}
-
-			const fragment = doc.createDocumentFragment();
-			let lastIndex = 0;
-			while (match) {
-				if (match.index > lastIndex) {
-					fragment.appendChild(doc.createTextNode(text.slice(lastIndex, match.index)));
-				}
-				const span = doc.createElement('span');
-				span.className = 'highlighted';
-				span.textContent = match[0];
-				fragment.appendChild(span);
-				lastIndex = match.index + match[0].length;
-				match = termRegex.exec(text);
-			}
-			if (lastIndex < text.length) {
-				fragment.appendChild(doc.createTextNode(text.slice(lastIndex)));
-			}
-
-			node.parentNode?.replaceChild(fragment, node);
-			return true;
-		}
-
-		if (node.nodeType === Node.ELEMENT_NODE) {
-			let matched = false;
+			this._highlightText(node as Text, termRegex);
+		} else if (node.nodeType === Node.ELEMENT_NODE) {
 			for (const child of Array.from(node.childNodes)) {
-				if (this._highlightNode(child, termRegex, doc)) {
-					matched = true;
+				if (!highlightHosts.has(child)) {
+					this._highlightNode(child, termRegex);
 				}
 			}
-			return matched;
 		}
-
-		return false;
 	}
 
-	private _restoreOriginalNodes(): void {
-		if (!this.isHighlighted) {
+	private _highlightText(node: Text, termRegex: RegExp): void {
+		const text = node.data;
+		const matches = Array.from(text.matchAll(termRegex));
+		if (matches.length === 0) {
 			return;
 		}
-		this.element.replaceChildren(...this.originalNodes);
-		this.originalNodes = [];
-		this.isHighlighted = false;
+
+		const doc = this.element.ownerDocument;
+		const added: ChildNode[] = [];
+		matches.forEach((match, i) => {
+			const span = doc.createElement('span');
+			span.className = 'highlighted';
+			span.textContent = match[0];
+			added.push(span);
+
+			const textAfterMatch = text.slice(match.index + match[0].length, matches[i + 1]?.index);
+			if (textAfterMatch) {
+				added.push(doc.createTextNode(textAfterMatch));
+			}
+		});
+
+		node.data = text.slice(0, matches[0].index);
+		node.after(...added);
+		this.highlightedTexts.push({ node, text, added });
+	}
+
+	private _removeHighlight(mutations: MutationRecord[]): void {
+		const rewrittenNodes = new Set(mutations.filter(({ type }) => type === 'characterData').map(({ target }) => target));
+
+		for (const { node, text, added } of this.highlightedTexts) {
+			added.forEach((addedNode) => addedNode.remove());
+			// A rewritten node already holds its new text
+			if (!rewrittenNodes.has(node)) {
+				node.data = text;
+			}
+		}
+		this.highlightedTexts = [];
 	}
 }
