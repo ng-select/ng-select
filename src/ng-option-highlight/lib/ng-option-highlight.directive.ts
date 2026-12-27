@@ -29,18 +29,18 @@ export class NgOptionHighlightDirective implements AfterContentChecked, OnDestro
 	/** Reports content changes made by anyone but this directive; created in the browser only. */
 	private contentObserver: MutationObserver | null = null;
 
-	private readonly _syncTermEffect = effect(() => {
-		this.term();
-		this._syncHighlight();
-	});
-
-	private readonly _afterInitialRender = afterNextRender(() => {
-		this.contentObserver = new MutationObserver((mutations) => this._syncHighlight(mutations));
-		this._syncHighlight();
-	});
-
 	constructor() {
 		highlightHosts.add(this.element);
+
+		effect(() => {
+			this.term();
+			this._syncHighlight();
+		});
+
+		afterNextRender(() => {
+			this.contentObserver = new MutationObserver((mutations) => this._syncHighlight(mutations));
+			this._syncHighlight();
+		});
 	}
 
 	ngAfterContentChecked(): void {
