@@ -482,6 +482,69 @@ describe('ItemsList', () => {
 				list.unselect(list.items[1]);
 				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple']);
 			});
+
+			it('should keep added tags searchable after unselecting when groupBy and hideSelected are enabled', () => {
+				cmpRef.setInput('hideSelected', true);
+				cmpRef.setInput('groupBy', 'groupKey');
+				list.setItems([{ label: 'Apple', groupKey: 'G1' }]);
+
+				list.filter('NewTag');
+				const tag = list.addItem({ label: 'NewTag' });
+				list.select(tag);
+				expect(list.filteredItems).toEqual([]);
+
+				list.unselect(tag);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['NewTag']);
+			});
+
+			it('should preserve the marked item when unselecting shifts or shortens filtered items', () => {
+				cmpRef.setInput('hideSelected', true);
+				cmpRef.setInput('groupBy', 'groupKey');
+				list.setItems([
+					{ label: 'Apple', groupKey: 'G1' },
+					{ label: 'Banana', groupKey: 'G1' },
+					{ label: 'Apricot', groupKey: 'G2' },
+					{ label: 'Cherry', groupKey: 'G3' },
+				]);
+
+				// Pre-select Cherry, filter to 'Ap' -> [G1, Apple, G2, Apricot]
+				list.select(list.items[6]); // Cherry
+				list.filter('Ap');
+				// Selecting Apple leaves empty header G1 in filteredItems: [G1, G2, Apricot]
+				list.select(list.items[1]); // Apple
+				list.markItem(list.items[4]); // Apricot at index 2
+				expect(list.markedItem?.label).toBe('Apricot');
+
+				// Unselecting Cherry re-filters and drops empty header G1 -> [G2, Apricot]
+				list.unselect(list.items[6]);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['G2', 'Apricot']);
+				expect(list.markedItem?.label).toBe('Apricot');
+				expect(list.markedIndex).toBe(1);
+
+				// Unselecting Apple restores G1 + Apple before G2 + Apricot -> Apricot stays marked
+				list.unselect(list.items[1]);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['G1', 'Apple', 'G2', 'Apricot']);
+				expect(list.markedItem?.label).toBe('Apricot');
+				expect(list.markedIndex).toBe(3);
+			});
+
+			it('should preserve active filter and marked item in clearSelected when hideSelected=true', () => {
+				cmpRef.setInput('hideSelected', true);
+				list.setItems([{ label: 'Apricot' }, { label: 'Apple' }, { label: 'Banana' }]);
+
+				list.select(list.items[0]); // Apricot
+				list.select(list.items[2]); // Banana
+				list.filter('Ap');
+				list.markItem(list.items[1]); // Apple at index 0
+
+				// Simulate writeValue([Apricot]) after removing Banana with a copied model array
+				list.clearSelected(false);
+				list.select(list.items[0]); // re-select Apricot
+
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple']);
+				expect(list.markedItem?.label).toBe('Apple');
+				expect(list.markedIndex).toBe(0);
+			});
 		});
 	});
 
