@@ -671,6 +671,43 @@ describe('NgSelectComponent', () => {
 			expect(editableSelect.searchTerm).toBeNull();
 			expect(editableSelect.itemsList.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Banana', 'Apricot']);
 		});
+
+		it('should preserve highlighted option when single editableSearchTerm with hideSelected updates model during search', async () => {
+			const editableFixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities"
+					bindLabel="name"
+					[(ngModel)]="selectedCity"
+					[hideSelected]="true"
+					[editableSearchTerm]="true"
+					[closeOnSelect]="false">
+				</ng-select>`,
+			);
+			editableFixture.componentInstance.cities = [
+				{ id: 1, name: 'Apple' },
+				{ id: 2, name: 'Banana' },
+				{ id: 3, name: 'Apricot' },
+			];
+			editableFixture.componentInstance.selectedCity = editableFixture.componentInstance.cities[1]; // Banana
+			await tickAndDetectChanges(editableFixture);
+
+			const editableSelect = editableFixture.componentInstance.select();
+			editableSelect.open();
+			editableSelect.filter('Ap');
+			await tickAndDetectChanges(editableFixture);
+
+			// Highlight Apricot (index 1 in [Apple, Apricot])
+			editableSelect.itemsList.markItem(editableSelect.itemsList.filteredItems[1]);
+			expect(editableSelect.itemsList.markedItem?.label).toBe('Apricot');
+
+			// Model updates externally to Apple -> Apricot should stay highlighted
+			editableFixture.componentInstance.selectedCity = editableFixture.componentInstance.cities[0];
+			await tickAndDetectChanges(editableFixture);
+
+			expect(editableSelect.searchTerm).toBe('Apple');
+			expect(editableSelect.itemsList.filteredItems.map((x) => x.label)).toEqual(['Banana', 'Apricot']);
+			expect(editableSelect.itemsList.markedItem?.label).toBe('Apricot');
+		});
 	});
 
 	describe('Deselecting items', () => {
