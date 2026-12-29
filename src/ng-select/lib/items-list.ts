@@ -280,11 +280,11 @@ export class ItemsList {
 		if (this._ngSelect.hideSelected()) {
 			if (this._hasActiveClientFilter()) {
 				this.filter(this._filterTerm);
-				if (markedItem) {
-					this.markItem(markedItem);
-				}
 			} else {
 				this.resetFilteredItems();
+			}
+			if (markedItem) {
+				this.markItem(markedItem);
 			}
 		}
 	}
@@ -584,8 +584,6 @@ export class ItemsList {
 		}
 		if (markedItem && markedItem !== item) {
 			this.markItem(markedItem);
-		} else if (this._markedIndex >= this._filteredItems.length) {
-			this.unmarkItem();
 		}
 	}
 
