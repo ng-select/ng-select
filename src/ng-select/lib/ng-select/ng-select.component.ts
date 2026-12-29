@@ -1496,6 +1496,13 @@ export class NgSelectComponent implements OnChanges, OnInit, AfterViewInit, Cont
 	private _setSearchTermFromItems() {
 		const selected = this.selectedItems?.[0];
 		this._searchTerm.set(selected?.label ?? null);
+		if (this.hideSelected()) {
+			const markedItem = this.itemsList.markedItem;
+			this.itemsList.resetFilteredItems();
+			if (markedItem) {
+				this.itemsList.markItem(markedItem);
+			}
+		}
 	}
 
 	/**

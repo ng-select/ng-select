@@ -372,6 +372,341 @@ describe('NgSelectComponent', () => {
 				await tickAndDetectChanges(fixture);
 				expect(select.itemsList.filteredItems.length).toBe(4);
 			});
+
+			it('should not add non-matching unselected chip to visible search results (#2946)', async () => {
+				fixture.componentInstance.cities = [
+					{ id: 1, name: 'Apple' },
+					{ id: 2, name: 'Banana' },
+					{ id: 3, name: 'Apricot' },
+				];
+				fixture.componentInstance.selectedCities = [fixture.componentInstance.cities[1]];
+				await tickAndDetectChanges(fixture);
+
+				select.open();
+				await tickAndDetectChanges(fixture);
+				select.filter('Ap');
+				await tickAndDetectChanges(fixture);
+
+				const optionLabels = () => Array.from(document.querySelectorAll('.ng-option')).map((el) => el.textContent.trim());
+				expect(optionLabels()).toEqual(['Apple', 'Apricot']);
+
+				const removeIcon = fixture.nativeElement.querySelector('.ng-value-icon') as HTMLElement;
+				removeIcon.click();
+				await tickAndDetectChanges(fixture);
+
+				expect(select.searchTerm).toBe('Ap');
+				expect(select.isOpen()).toBe(true);
+				expect(select.selectedItems.length).toBe(0);
+				expect(select.itemsList.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+				expect(optionLabels()).toEqual(['Apple', 'Apricot']);
+
+				select.filter('');
+				await tickAndDetectChanges(fixture);
+				expect(optionLabels()).toEqual(['Apple', 'Banana', 'Apricot']);
+			});
+
+			it('should restore unselected item when typeahead owns filtering and item is in current results', async () => {
+				fixture.componentInstance.typeahead = new Subject();
+				await tickAndDetectChanges(fixture);
+				select.typeahead().subscribe();
+
+				fixture.componentInstance.selectedCities = [fixture.componentInstance.cities[0]];
+				await tickAndDetectChanges(fixture);
+				select.open();
+				select.filter('nonmatching-server-query');
+				await tickAndDetectChanges(fixture);
+
+				select.unselect(select.selectedItems[0]);
+				await tickAndDetectChanges(fixture);
+				expect(select.itemsList.filteredItems.map((x) => x.label)).toContain('New York');
+			});
+
+			it('should not inject stale unselected item into new typeahead results', async () => {
+				fixture.componentInstance.typeahead = new Subject();
+				await tickAndDetectChanges(fixture);
+				select.typeahead().subscribe();
+
+				fixture.componentInstance.cities = [
+					{ id: 1, name: 'Banana' },
+					{ id: 2, name: 'Blueberry' },
+				];
+				fixture.componentInstance.selectedCities = [fixture.componentInstance.cities[0]];
+				await tickAndDetectChanges(fixture);
+
+				select.open();
+				select.filter('Ap');
+				fixture.componentInstance.cities = [
+					{ id: 3, name: 'Apple' },
+					{ id: 4, name: 'Apricot' },
+				];
+				await tickAndDetectChanges(fixture);
+
+				select.unselect(select.selectedItems[0]);
+				await tickAndDetectChanges(fixture);
+				expect(select.itemsList.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+			});
+		});
+	});
+
+	describe('hideSelected with active filter', () => {
+		it('should preserve active filter when ngModelChange writes back a copied array', async () => {
+			const copyFixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities"
+					bindLabel="name"
+					[ngModel]="selectedCities"
+					(ngModelChange)="selectedCities = $event ? [...$event] : []"
+					[hideSelected]="true"
+					[closeOnSelect]="false"
+					[multiple]="true">
+				</ng-select>`,
+			);
+			copyFixture.componentInstance.cities = [
+				{ id: 1, name: 'Apple' },
+				{ id: 2, name: 'Banana' },
+				{ id: 3, name: 'Apricot' },
+			];
+			copyFixture.componentInstance.selectedCities = [copyFixture.componentInstance.cities[1]];
+			await tickAndDetectChanges(copyFixture);
+
+			const copySelect = copyFixture.componentInstance.select();
+			copySelect.open();
+			await tickAndDetectChanges(copyFixture);
+			copySelect.filter('Ap');
+			await tickAndDetectChanges(copyFixture);
+
+			const removeIcon = copyFixture.nativeElement.querySelector('.ng-value-icon') as HTMLElement;
+			removeIcon.click();
+			await tickAndDetectChanges(copyFixture);
+
+			expect(copySelect.searchTerm).toBe('Ap');
+			expect(copySelect.itemsList.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+		});
+
+		it('should keep added tag visible and avoid duplicate addTag prompt when unselecting under groupBy', async () => {
+			const groupedFixture = createTestingModule(
+				NgSelectGroupingTestComponent,
+				`<ng-select [items]="accounts"
+					bindLabel="name"
+					groupBy="country"
+					[(ngModel)]="selectedAccount"
+					[multiple]="true"
+					[hideSelected]="true"
+					[closeOnSelect]="false"
+					[clearSearchOnAdd]="false"
+					[addTag]="true">
+				</ng-select>`,
+			);
+			await tickAndDetectChanges(groupedFixture);
+
+			const groupedSelect = groupedFixture.componentInstance.select();
+			groupedSelect.open();
+			groupedSelect.filter('NewTag');
+			await tickAndDetectChanges(groupedFixture);
+
+			triggerKeyDownEvent(getNgSelectElement(groupedFixture), KeyCode.Enter);
+			await tickAndDetectChanges(groupedFixture);
+			expect(groupedSelect.selectedItems.map((x) => x.label)).toEqual(['NewTag']);
+
+			const removeIcon = groupedFixture.nativeElement.querySelector('.ng-value-icon') as HTMLElement;
+			removeIcon.click();
+			await tickAndDetectChanges(groupedFixture);
+
+			expect(groupedSelect.itemsList.filteredItems.map((x) => x.label)).toEqual(['NewTag']);
+			expect(groupedSelect.showAddTag).toBe(false);
+		});
+
+		it('should select preserved highlighted option instead of creating a tag on Enter after chip removal', async () => {
+			const groupedFixture = createTestingModule(
+				NgSelectGroupingTestComponent,
+				`<ng-select [items]="accounts"
+					bindLabel="name"
+					groupBy="country"
+					[(ngModel)]="selectedAccount"
+					[multiple]="true"
+					[hideSelected]="true"
+					[closeOnSelect]="false"
+					[clearSearchOnAdd]="false"
+					[addTag]="true">
+				</ng-select>`,
+			);
+			groupedFixture.componentInstance.accounts = [
+				{ name: 'Apple', email: '', age: 0, country: 'G1', child: { name: '' } },
+				{ name: 'Banana', email: '', age: 0, country: 'G1', child: { name: '' } },
+				{ name: 'Apricot', email: '', age: 0, country: 'G2', child: { name: '' } },
+				{ name: 'Cherry', email: '', age: 0, country: 'G3', child: { name: '' } },
+			];
+			groupedFixture.componentInstance.selectedAccount = [groupedFixture.componentInstance.accounts[3]];
+			await tickAndDetectChanges(groupedFixture);
+
+			const groupedSelect = groupedFixture.componentInstance.select();
+			groupedSelect.open();
+			groupedSelect.filter('Ap');
+			await tickAndDetectChanges(groupedFixture);
+
+			// Select Apple (index 1 in [G1, Apple, G2, Apricot]); empty header G1 remains temporarily
+			groupedSelect.select(groupedSelect.itemsList.filteredItems[1]);
+			await tickAndDetectChanges(groupedFixture);
+			// Mark Apricot (index 2 in [G1, G2, Apricot])
+			groupedSelect.itemsList.markItem(groupedSelect.itemsList.filteredItems[2]);
+			expect(groupedSelect.itemsList.markedItem?.label).toBe('Apricot');
+
+			// Remove Cherry chip -> re-filter drops empty header G1 -> Apricot stays highlighted
+			const removeIcon = groupedFixture.nativeElement.querySelector('.ng-value-icon') as HTMLElement;
+			removeIcon.click();
+			await tickAndDetectChanges(groupedFixture);
+			expect(groupedSelect.itemsList.markedItem?.label).toBe('Apricot');
+
+			// Enter should select Apricot, not create a tag named 'Ap'
+			triggerKeyDownEvent(getNgSelectElement(groupedFixture), KeyCode.Enter);
+			await tickAndDetectChanges(groupedFixture);
+			expect(groupedSelect.selectedItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+		});
+
+		it('should keep highlight on next option when ngModelChange writes back a copied array without search', async () => {
+			const copyFixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities"
+					bindLabel="name"
+					[ngModel]="selectedCities"
+					(ngModelChange)="selectedCities = $event ? [...$event] : []"
+					[hideSelected]="true"
+					[closeOnSelect]="false"
+					[multiple]="true">
+				</ng-select>`,
+			);
+			copyFixture.componentInstance.cities = [
+				{ id: 1, name: 'A' },
+				{ id: 2, name: 'B' },
+				{ id: 3, name: 'C' },
+				{ id: 4, name: 'D' },
+				{ id: 5, name: 'E' },
+			];
+			copyFixture.componentInstance.selectedCities = [copyFixture.componentInstance.cities[0]];
+			await tickAndDetectChanges(copyFixture);
+
+			const copySelect = copyFixture.componentInstance.select();
+			copySelect.open();
+			await tickAndDetectChanges(copyFixture);
+			// Visible: [B, C, D, E]; mark C (index 1) and select via Enter
+			copySelect.itemsList.markItem(copySelect.itemsList.filteredItems[1]);
+			triggerKeyDownEvent(getNgSelectElement(copyFixture), KeyCode.Enter);
+			await tickAndDetectChanges(copyFixture);
+
+			expect(copySelect.itemsList.markedItem?.label).toBe('D');
+			triggerKeyDownEvent(getNgSelectElement(copyFixture), KeyCode.Enter);
+			await tickAndDetectChanges(copyFixture);
+			expect(copySelect.selectedItems.map((x) => x.label)).toEqual(['A', 'C', 'D']);
+		});
+
+		it('should keep last visible option highlighted after selecting and removing its chip', async () => {
+			const tagFixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities"
+					bindLabel="name"
+					[(ngModel)]="selectedCities"
+					[hideSelected]="true"
+					[closeOnSelect]="false"
+					[clearSearchOnAdd]="false"
+					[addTag]="true"
+					[multiple]="true">
+				</ng-select>`,
+			);
+			tagFixture.componentInstance.cities = [
+				{ id: 1, name: 'Apple' },
+				{ id: 2, name: 'Apricot' },
+			];
+			await tickAndDetectChanges(tagFixture);
+
+			const tagSelect = tagFixture.componentInstance.select();
+			tagSelect.open();
+			tagSelect.filter('Ap');
+			await tickAndDetectChanges(tagFixture);
+
+			// Select last visible option (Apricot at index 1)
+			tagSelect.itemsList.markItem(tagSelect.itemsList.filteredItems[1]);
+			triggerKeyDownEvent(getNgSelectElement(tagFixture), KeyCode.Enter);
+			await tickAndDetectChanges(tagFixture);
+			expect(tagSelect.selectedItems.map((x) => x.label)).toEqual(['Apricot']);
+
+			// Remove Apricot chip -> Apricot stays highlighted so Enter reselects it instead of adding a tag
+			const removeIcon = tagFixture.nativeElement.querySelector('.ng-value-icon') as HTMLElement;
+			removeIcon.click();
+			await tickAndDetectChanges(tagFixture);
+			expect(tagSelect.itemsList.markedItem?.label).toBe('Apricot');
+
+			triggerKeyDownEvent(getNgSelectElement(tagFixture), KeyCode.Enter);
+			await tickAndDetectChanges(tagFixture);
+			expect(tagSelect.selectedItems.map((x) => x.label)).toEqual(['Apricot']);
+		});
+
+		it('should reset filtered items when single editableSearchTerm with hideSelected clears model to null', async () => {
+			const editableFixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities"
+					bindLabel="name"
+					[(ngModel)]="selectedCity"
+					[hideSelected]="true"
+					[editableSearchTerm]="true"
+					[closeOnSelect]="false">
+				</ng-select>`,
+			);
+			editableFixture.componentInstance.cities = [
+				{ id: 1, name: 'Apple' },
+				{ id: 2, name: 'Banana' },
+				{ id: 3, name: 'Apricot' },
+			];
+			editableFixture.componentInstance.selectedCity = editableFixture.componentInstance.cities[0];
+			await tickAndDetectChanges(editableFixture);
+
+			const editableSelect = editableFixture.componentInstance.select();
+			editableSelect.open();
+			editableSelect.filter('Ap');
+			await tickAndDetectChanges(editableFixture);
+			expect(editableSelect.itemsList.filteredItems.map((x) => x.label)).toEqual(['Apricot']);
+
+			editableFixture.componentInstance.selectedCity = null;
+			await tickAndDetectChanges(editableFixture);
+
+			expect(editableSelect.searchTerm).toBeNull();
+			expect(editableSelect.itemsList.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Banana', 'Apricot']);
+		});
+
+		it('should preserve highlighted option when single editableSearchTerm with hideSelected updates model during search', async () => {
+			const editableFixture = createTestingModule(
+				NgSelectTestComponent,
+				`<ng-select [items]="cities"
+					bindLabel="name"
+					[(ngModel)]="selectedCity"
+					[hideSelected]="true"
+					[editableSearchTerm]="true"
+					[closeOnSelect]="false">
+				</ng-select>`,
+			);
+			editableFixture.componentInstance.cities = [
+				{ id: 1, name: 'Apple' },
+				{ id: 2, name: 'Banana' },
+				{ id: 3, name: 'Apricot' },
+			];
+			editableFixture.componentInstance.selectedCity = editableFixture.componentInstance.cities[1]; // Banana
+			await tickAndDetectChanges(editableFixture);
+
+			const editableSelect = editableFixture.componentInstance.select();
+			editableSelect.open();
+			editableSelect.filter('Ap');
+			await tickAndDetectChanges(editableFixture);
+
+			// Highlight Apricot (index 1 in [Apple, Apricot])
+			editableSelect.itemsList.markItem(editableSelect.itemsList.filteredItems[1]);
+			expect(editableSelect.itemsList.markedItem?.label).toBe('Apricot');
+
+			// Model updates externally to Apple -> Apricot should stay highlighted
+			editableFixture.componentInstance.selectedCity = editableFixture.componentInstance.cities[0];
+			await tickAndDetectChanges(editableFixture);
+
+			expect(editableSelect.searchTerm).toBe('Apple');
+			expect(editableSelect.itemsList.filteredItems.map((x) => x.label)).toEqual(['Banana', 'Apricot']);
+			expect(editableSelect.itemsList.markedItem?.label).toBe('Apricot');
 		});
 	});
 

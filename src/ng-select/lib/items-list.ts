@@ -18,6 +18,7 @@ export class ItemsList {
 	private readonly _trackKeys = new WeakMap<NgOption, unknown>();
 	private _groupTrackKeys = new Map<unknown, object>();
 	private readonly _usedTrackKeys = new Set<unknown>();
+	private _filterTerm: string | null = null;
 
 	/**
 	 * Creates an instance of ItemsList.
@@ -153,6 +154,7 @@ export class ItemsList {
 			this._groupParents.clear();
 		}
 		this._assignTrackKeys();
+		this._filterTerm = null;
 		this._filteredItems = [...this._items];
 	}
 
@@ -204,7 +206,7 @@ export class ItemsList {
 		}
 		const multiple = this._ngSelect.multiple();
 		this._selectionModel.unselect(item, multiple);
-		if (this._ngSelect.hideSelected() && isDefined(item.index) && multiple) {
+		if (this._ngSelect.hideSelected() && multiple && this._items.includes(item)) {
 			this._showSelected(item);
 		}
 	}
@@ -247,6 +249,16 @@ export class ItemsList {
 		this._usedTrackKeys.add(key);
 		this._trackKeys.set(option, key);
 		this._items.push(option);
+		if (this._groups) {
+			const ungrouped = this._groups.get(undefined);
+			if (ungrouped !== this._items) {
+				if (ungrouped) {
+					ungrouped.push(option);
+				} else {
+					this._groups.set(undefined, [option]);
+				}
+			}
+		}
 		this._filteredItems.push(option);
 		return option;
 	}
@@ -259,13 +271,21 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	clearSelected(keepDisabled: boolean) {
+		const markedItem = this.markedItem;
 		this._selectionModel.clear(keepDisabled);
 		this._items.forEach((item) => {
 			item.selected = keepDisabled && item.selected && item.disabled;
 			item.marked = false;
 		});
 		if (this._ngSelect.hideSelected()) {
-			this.resetFilteredItems();
+			if (this._hasActiveClientFilter()) {
+				this.filter(this._filterTerm);
+			} else {
+				this.resetFilteredItems();
+			}
+			if (markedItem) {
+				this.markItem(markedItem);
+			}
 		}
 	}
 
@@ -297,6 +317,7 @@ export class ItemsList {
 			return;
 		}
 
+		this._filterTerm = term;
 		this._filteredItems = [];
 		term = this._ngSelect.searchFn() ? term : searchHelper.stripSpecialChars(term).toLowerCase();
 		const match = this._ngSelect.searchFn() || this._defaultSearchFn;
@@ -341,6 +362,7 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	resetFilteredItems() {
+		this._filterTerm = null;
 		if (this._filteredItems.length === this._items.length) {
 			return;
 		}
@@ -498,6 +520,13 @@ export class ItemsList {
 	}
 
 	/**
+	 * Returns whether a client-side filter term is active (not owned by typeahead).
+	 */
+	private _hasActiveClientFilter(): boolean {
+		return !!this._filterTerm && !this._ngSelect.typeahead()?.observed;
+	}
+
+	/**
 	 * Restores a selected option to the visible filtered collection.
 	 *
 	 * @param item - The option to process.
@@ -505,20 +534,34 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	private _showSelected(item: NgOption) {
-		this._filteredItems.push(item);
-		if (item.parent) {
-			const parent = item.parent;
-			const parentExists = this._filteredItems.find((x) => x === parent);
-			if (!parentExists) {
-				this._filteredItems.push(parent);
-			}
-		} else if (item.children) {
+		const markedItem = this.markedItem;
+		if (item.children) {
 			for (const child of item.children) {
 				child.selected = false;
-				this._filteredItems.push(child);
 			}
 		}
-		this._filteredItems = [...this._filteredItems.sort((a, b) => a.index - b.index)];
+
+		if (this._hasActiveClientFilter()) {
+			this.filter(this._filterTerm);
+		} else {
+			this._filteredItems.push(item);
+			if (item.parent) {
+				const parent = item.parent;
+				const parentExists = this._filteredItems.find((x) => x === parent);
+				if (!parentExists) {
+					this._filteredItems.push(parent);
+				}
+			} else if (item.children) {
+				for (const child of item.children) {
+					this._filteredItems.push(child);
+				}
+			}
+			this._filteredItems = [...this._filteredItems.sort((a, b) => a.index - b.index)];
+		}
+
+		if (markedItem) {
+			this.markItem(markedItem);
+		}
 	}
 
 	/**
@@ -529,6 +572,7 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	private _hideSelected(item: NgOption) {
+		const markedItem = this.markedItem;
 		this._filteredItems = this._filteredItems.filter((x) => x !== item);
 		if (item.parent) {
 			const children = item.parent.children;
@@ -537,6 +581,9 @@ export class ItemsList {
 			}
 		} else if (item.children) {
 			this._filteredItems = this.filteredItems.filter((x) => x.parent !== item);
+		}
+		if (markedItem && markedItem !== item) {
+			this.markItem(markedItem);
 		}
 	}
 
