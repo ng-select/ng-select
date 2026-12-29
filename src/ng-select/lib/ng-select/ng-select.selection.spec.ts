@@ -372,6 +372,54 @@ describe('NgSelectComponent', () => {
 				await tickAndDetectChanges(fixture);
 				expect(select.itemsList.filteredItems.length).toBe(4);
 			});
+
+			it('should not add non-matching unselected chip to visible search results (#2946)', async () => {
+				fixture.componentInstance.cities = [
+					{ id: 1, name: 'Apple' },
+					{ id: 2, name: 'Banana' },
+					{ id: 3, name: 'Apricot' },
+				];
+				fixture.componentInstance.selectedCities = [fixture.componentInstance.cities[1]];
+				await tickAndDetectChanges(fixture);
+
+				select.open();
+				await tickAndDetectChanges(fixture);
+				select.filter('Ap');
+				await tickAndDetectChanges(fixture);
+
+				const optionLabels = () => Array.from(document.querySelectorAll('.ng-option')).map((el) => el.textContent.trim());
+				expect(optionLabels()).toEqual(['Apple', 'Apricot']);
+
+				const removeIcon = fixture.nativeElement.querySelector('.ng-value-icon') as HTMLElement;
+				removeIcon.click();
+				await tickAndDetectChanges(fixture);
+
+				expect(select.searchTerm).toBe('Ap');
+				expect(select.isOpen()).toBe(true);
+				expect(select.selectedItems.length).toBe(0);
+				expect(select.itemsList.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+				expect(optionLabels()).toEqual(['Apple', 'Apricot']);
+
+				select.filter('');
+				await tickAndDetectChanges(fixture);
+				expect(optionLabels()).toEqual(['Apple', 'Banana', 'Apricot']);
+			});
+
+			it('should restore unselected item when typeahead owns filtering', async () => {
+				fixture.componentInstance.typeahead = new Subject();
+				await tickAndDetectChanges(fixture);
+				select.typeahead().subscribe();
+
+				fixture.componentInstance.selectedCities = [fixture.componentInstance.cities[0]];
+				await tickAndDetectChanges(fixture);
+				select.open();
+				select.filter('nonmatching-server-query');
+				await tickAndDetectChanges(fixture);
+
+				select.unselect(select.selectedItems[0]);
+				await tickAndDetectChanges(fixture);
+				expect(select.itemsList.filteredItems.map((x) => x.label)).toContain('New York');
+			});
 		});
 	});
 

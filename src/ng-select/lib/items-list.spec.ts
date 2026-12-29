@@ -413,6 +413,75 @@ describe('ItemsList', () => {
 				expect(list.filteredItems.length).toBe(5);
 				expect(list.selectedItems.length).toBe(1);
 			});
+
+			it('should not add unselected non-matching item to active search results when hideSelected=true', () => {
+				cmpRef.setInput('hideSelected', true);
+				list.setItems([{ label: 'Apple' }, { label: 'Banana' }, { label: 'Apricot' }]);
+
+				list.select(list.items[1]); // Banana
+				list.filter('Ap');
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+
+				list.unselect(list.items[1]);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+
+				list.filter('');
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Banana', 'Apricot']);
+			});
+
+			it('should restore unselected matching item into active search results when hideSelected=true', () => {
+				cmpRef.setInput('hideSelected', true);
+				list.setItems([{ label: 'Apple' }, { label: 'Banana' }, { label: 'Apricot' }]);
+
+				list.select(list.items[2]); // Apricot
+				list.filter('Ap');
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple']);
+
+				list.unselect(list.items[2]);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple', 'Apricot']);
+			});
+
+			it('should respect active filter when unselecting grouped items with hideSelected=true', () => {
+				cmpRef.setInput('hideSelected', true);
+				cmpRef.setInput('groupBy', 'groupKey');
+				cmpRef.setInput('selectableGroup', true);
+				list.setItems([
+					{ label: 'Apple', groupKey: 'G1' },
+					{ label: 'Banana', groupKey: 'G1' },
+					{ label: 'Blueberry', groupKey: 'G2' },
+				]);
+
+				// Unselect a non-matching child in G2
+				list.select(list.items[4]); // Blueberry
+				list.filter('Ap');
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['G1', 'Apple']);
+
+				list.unselect(list.items[4]);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['G1', 'Apple']);
+
+				// Select and unselect group G1 while filtered to 'Ap': only G1 + Apple should reappear
+				list.select(list.items[0]); // G1
+				expect(list.filteredItems.map((x) => x.label)).toEqual([]);
+
+				list.unselect(list.items[0]);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['G1', 'Apple']);
+			});
+
+			it('should respect custom searchFn when unselecting with hideSelected=true', () => {
+				cmpRef.setInput('hideSelected', true);
+				cmpRef.setInput('searchFn', (term: string, item: { code: string }) => item.code === term);
+				list.setItems([
+					{ label: 'Apple', code: 'A' },
+					{ label: 'Banana', code: 'B' },
+				]);
+
+				list.select(list.items[1]);
+				list.filter('A');
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple']);
+
+				list.unselect(list.items[1]);
+				expect(list.filteredItems.map((x) => x.label)).toEqual(['Apple']);
+			});
 		});
 	});
 

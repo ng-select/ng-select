@@ -18,6 +18,7 @@ export class ItemsList {
 	private readonly _trackKeys = new WeakMap<NgOption, unknown>();
 	private _groupTrackKeys = new Map<unknown, object>();
 	private readonly _usedTrackKeys = new Set<unknown>();
+	private _filterTerm: string | null = null;
 
 	/**
 	 * Creates an instance of ItemsList.
@@ -153,6 +154,7 @@ export class ItemsList {
 			this._groupParents.clear();
 		}
 		this._assignTrackKeys();
+		this._filterTerm = null;
 		this._filteredItems = [...this._items];
 	}
 
@@ -297,6 +299,7 @@ export class ItemsList {
 			return;
 		}
 
+		this._filterTerm = term;
 		this._filteredItems = [];
 		term = this._ngSelect.searchFn() ? term : searchHelper.stripSpecialChars(term).toLowerCase();
 		const match = this._ngSelect.searchFn() || this._defaultSearchFn;
@@ -341,6 +344,7 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	resetFilteredItems() {
+		this._filterTerm = null;
 		if (this._filteredItems.length === this._items.length) {
 			return;
 		}
@@ -505,6 +509,17 @@ export class ItemsList {
 	 * @since 3.0.0
 	 */
 	private _showSelected(item: NgOption) {
+		if (item.children) {
+			for (const child of item.children) {
+				child.selected = false;
+			}
+		}
+
+		if (this._filterTerm) {
+			this.filter(this._filterTerm);
+			return;
+		}
+
 		this._filteredItems.push(item);
 		if (item.parent) {
 			const parent = item.parent;
@@ -514,7 +529,6 @@ export class ItemsList {
 			}
 		} else if (item.children) {
 			for (const child of item.children) {
-				child.selected = false;
 				this._filteredItems.push(child);
 			}
 		}
