@@ -579,10 +579,12 @@ export class ItemsList {
 			return;
 		}
 
-		this._markedIndex = this._getNextItemIndex(steps);
-		if (this.markedItem.disabled) {
-			this._stepToItem(steps);
-		}
+		// Iterate instead of recursing so a long run of disabled items
+		// (e.g. with virtual scroll) cannot overflow the call stack.
+		// The all-disabled guard above guarantees this terminates.
+		do {
+			this._markedIndex = this._getNextItemIndex(steps);
+		} while (this.markedItem.disabled);
 	}
 
 	/**

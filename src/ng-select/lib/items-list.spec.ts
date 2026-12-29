@@ -644,6 +644,25 @@ describe('ItemsList', () => {
 			list.markNextItem();
 			expect(list.markedIndex).toBe(2);
 		});
+
+		it('should skip a long run of disabled items without overflowing the stack', async () => {
+			const { component } = await ngSelectFactory();
+			const list = itemsListFactory(component);
+			const items = Array.from({ length: 20_002 }, (_, index) => ({
+				label: `item-${index}`,
+				disabled: index !== 0 && index !== 20_001,
+			}));
+			list.setItems(items);
+
+			list.markSelectedOrDefault(true);
+			expect(list.markedIndex).toBe(0);
+
+			list.markNextItem();
+			expect(list.markedIndex).toBe(20_001);
+
+			list.markPreviousItem();
+			expect(list.markedIndex).toBe(0);
+		});
 	});
 
 	describe('resolveNested', () => {
