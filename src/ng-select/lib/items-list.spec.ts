@@ -581,6 +581,37 @@ describe('ItemsList', () => {
 			expect(list.filteredItems.length).toBe(0);
 		});
 
+		it.each([
+			['cafe', 'café'],
+			['ω', 'ώ'],
+			['елка', 'ёлка'],
+			['احمد', 'أحمد'],
+			['احمد', 'أحمد'.normalize('NFD')],
+			['اسلام', 'إسلام'],
+			['امال', 'آمال'],
+			['محمد', 'مُحَمَّد'],
+			['שלום', 'שָׁלוֹם'],
+		])('should ignore diacritics: "%s" and "%s"', (plain, marked) => {
+			list.setItems([{ label: plain }, { label: marked }]);
+
+			for (const term of [plain, marked]) {
+				list.filter(term);
+				expect(list.filteredItems.length).toBe(2);
+			}
+
+			list.setItems([{ label: marked }]);
+			expect(list.findByLabel(plain)?.label).toBe(marked);
+		});
+
+		it('should keep different letters apart', () => {
+			list.setItems([{ label: 'мой' }, { label: 'محمد' }]);
+
+			for (const term of ['мои', 'احمد']) {
+				list.filter(term);
+				expect(list.filteredItems.length).toBe(0);
+			}
+		});
+
 		it('should find item from grouped items list', async () => {
 			cmpRef.setInput('groupBy', 'groupKey');
 			list.setItems([
