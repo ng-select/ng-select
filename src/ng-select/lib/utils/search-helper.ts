@@ -866,5 +866,5 @@ const optionalMarks = /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u064B-
 export function stripSpecialChars(text: string): string {
 	const match = (a: string): string => diacritics[a] || a;
 	// eslint-disable-next-line no-control-regex
-	return text.replace(optionalMarks, '').replace(/[^\u0000-\u007E]/g, match);
+	return (text.replace(optionalMarks, '') || text).replace(/[^\u0000-\u007E]/g, match);
 }
