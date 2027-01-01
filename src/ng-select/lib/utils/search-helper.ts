@@ -836,9 +836,24 @@ const diacritics = {
 	'\u03CD': '\u03C5',
 	'\u03CB': '\u03C5',
 	'\u03B0': '\u03C5',
-	'\u03C9': '\u03C9',
+	'\u03CE': '\u03C9',
 	'\u03C2': '\u03C3',
+	// Russian ё
+	'\u0401': '\u0415',
+	'\u0451': '\u0435',
+	// Arabic letters with a hamza or a madda
+	'\u0622': '\u0627',
+	'\u0623': '\u0627',
+	'\u0625': '\u0627',
+	'\u0624': '\u0648',
+	'\u0626': '\u064A',
+	'\u06C0': '\u06D5',
+	'\u06C2': '\u06C1',
+	'\u06D3': '\u06D2',
 };
+
+/** Hebrew and Arabic vowel marks, which are optional in writing. */
+const optionalMarks = /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u064B-\u065F\u0670]/g;
 
 /**
  * Normalizes accented and special characters for case-insensitive option searching.
@@ -851,5 +866,5 @@ const diacritics = {
 export function stripSpecialChars(text: string): string {
 	const match = (a: string): string => diacritics[a] || a;
 	// eslint-disable-next-line no-control-regex
-	return text.replace(/[^\u0000-\u007E]/g, match);
+	return (text.replace(optionalMarks, '') || text).replace(/[^\u0000-\u007E]/g, match);
 }
