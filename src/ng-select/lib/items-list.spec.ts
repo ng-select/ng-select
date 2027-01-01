@@ -603,6 +603,16 @@ describe('ItemsList', () => {
 			expect(list.findByLabel(plain)?.label).toBe(marked);
 		});
 
+		it('should not match a term made only of marks', () => {
+			const fatha = '\u064E';
+			list.setItems([{ label: 'Paris' }, { label: 'London' }]);
+
+			expect(list.findByLabel(fatha)).toBeUndefined();
+
+			list.filter(fatha);
+			expect(list.filteredItems.length).toBe(0);
+		});
+
 		it('should keep different letters apart', () => {
 			list.setItems([{ label: 'мой' }, { label: 'محمد' }]);
 
